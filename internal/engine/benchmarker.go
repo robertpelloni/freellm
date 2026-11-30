@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"regexp"
 	"sort"
 	"strconv"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -92,10 +92,12 @@ func (b *Benchmarker) FetchModels(ctx context.Context, database *sql.DB) []Model
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 
-	providers := []string{"openrouter", "groq", "deepinfra", "cerebras", "github", "nvidia", "nvidia_nim", "mistral", "codestral", "cohere", "sambanova", "fireworks", "hyperbolic", "cloudflare", "opencode_zen", "gemini", "openai", "siliconflow", "together", "novita", "dashscope", "minimax", "moonshot", "stepfun", "zhipu", "internlm", "hunyuan", "nebius", "ai21", "replicate", "perplexity", "xai", "arcee"}
+	providers := []string{"openrouter", "groq", "deepinfra", "cerebras", "github", "nvidia", "nvidia_nim", "mistral", "codestral", "cohere", "sambanova", "fireworks", "hyperbolic", "cloudflare", "opencode_zen", "gemini", "openai", "siliconflow", "together", "novita", "dashscope", "minimax", "moonshot", "stepfun", "zhipu", "internlm", "hunyuan", "deepseek", "ai21", "replicate", "perplexity", "xai", "arcee", "cline", "kilo", "fastrouter", "ollama-cloud", "opencode", "opencode-go", "llm7", "qoder", "zenmux", "crofai", "routeway", "tokenrouter", "anyapi", "bai", "openmodel"}
 
 	for _, p := range providers {
-		if IsDeadProvider(p) { continue }
+		if IsDeadProvider(p) {
+			continue
+		}
 		// Check if provider enabled in DB
 		if database != nil {
 			var enabled int
@@ -103,7 +105,9 @@ func (b *Benchmarker) FetchModels(ctx context.Context, database *sql.DB) []Model
 			if err != nil {
 				enabled = 1 // No row = not in DB yet, treat as enabled
 			}
-			if enabled == 0 { continue }
+			if enabled == 0 {
+				continue
+			}
 		}
 
 		wg.Add(1)
@@ -119,14 +123,16 @@ func (b *Benchmarker) FetchModels(ctx context.Context, database *sql.DB) []Model
 	wg.Wait()
 	candidates = b.FilterCandidates(candidates, database)
 	existingIDs := make(map[string]bool)
-	for _, c := range candidates { existingIDs[c.ID] = true }
+	for _, c := range candidates {
+		existingIDs[c.ID] = true
+	}
 	known := b.ForceInjectKnownModels(existingIDs)
 	candidates = append(candidates, known...)
 	return candidates
 }
 
 func (b *Benchmarker) fetchProviderModels(ctx context.Context, provider string) []ModelCandidate {
-		if provider == "ollama" {
+	if provider == "ollama" {
 		return b.fetchOllamaModels(ctx)
 	}
 	if provider == "huggingface" {
@@ -135,7 +141,7 @@ func (b *Benchmarker) fetchProviderModels(ctx context.Context, provider string) 
 
 	url := b.getModelsURL(provider)
 	if url == "" {
-				return nil
+		return nil
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
@@ -148,12 +154,12 @@ func (b *Benchmarker) fetchProviderModels(ctx context.Context, provider string) 
 
 	resp, err := b.Client.Do(req)
 	if err != nil {
-				return nil
+		return nil
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-				return nil
+		return nil
 	}
 
 	var data struct {
@@ -203,93 +209,93 @@ func (b *Benchmarker) fetchProviderModels(ctx context.Context, provider string) 
 // fetchGeminiModels uses the OpenAI-compatible models endpoint
 // and strips the "models/" prefix from IDs.
 func (b *Benchmarker) fetchGeminiModels(ctx context.Context) []ModelCandidate {
-url := "https://generativelanguage.googleapis.com/v1beta/openai/models"
-req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-if err != nil {
-return nil
-}
-if apiKey := b.APIKeys["gemini"]; apiKey != "" {
-req.Header.Set("Authorization", "Bearer "+apiKey)
-}
-resp, err := b.Client.Do(req)
-if err != nil {
-b.log("gemini fetch error: " + err.Error())
-return nil
-}
-defer resp.Body.Close()
-if resp.StatusCode != http.StatusOK {
-b.log("gemini fetch status: " + resp.Status)
-return nil
-}
-var geminiResp struct {
-Data []map[string]interface{} `json:"data"`
-}
+	url := "https://generativelanguage.googleapis.com/v1beta/openai/models"
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil
+	}
+	if apiKey := b.APIKeys["gemini"]; apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+	}
+	resp, err := b.Client.Do(req)
+	if err != nil {
+		b.log("gemini fetch error: " + err.Error())
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b.log("gemini fetch status: " + resp.Status)
+		return nil
+	}
+	var geminiResp struct {
+		Data []map[string]interface{} `json:"data"`
+	}
 
-if err := json.NewDecoder(resp.Body).Decode(&geminiResp); err != nil {
-b.log("gemini decode error: " + err.Error())
-return nil
-}
-var models []ModelCandidate
-for _, m := range geminiResp.Data {
-rawID, _ := m["id"].(string)
-if rawID == "" {
-continue
-}
-// Strip "models/" prefix returned by the OpenAI-compatible endpoint
-id := strings.TrimPrefix(rawID, "models/")
-// Add provider prefix
-fullID := "gemini/" + id
-// Skip non-chat models (embedding, tts, image, robotics, etc.)
-lower := strings.ToLower(id)
-if strings.Contains(lower, "embedding") ||
-strings.Contains(lower, "-tts") ||
-strings.Contains(lower, "-image") ||
-strings.Contains(lower, "robotics") ||
-strings.Contains(lower, "computer-use") {
-continue
-}
-params := 0
-ctxLength := 1048576 // Gemini default context
-if spec, ok := LookupKnownModel(fullID); ok {
-params = spec.Params
-ctxLength = spec.Ctx
-}
-models = append(models, ModelCandidate{
-ID: fullID,
-Provider: "gemini",
-Parameters: params,
-ContextLength: ctxLength,
-PromptPrice: 0,
-CompletionPrice: 0,
-})
-}
-b.log(fmt.Sprintf("gemini: found %d models", len(models)))
-return models
+	if err := json.NewDecoder(resp.Body).Decode(&geminiResp); err != nil {
+		b.log("gemini decode error: " + err.Error())
+		return nil
+	}
+	var models []ModelCandidate
+	for _, m := range geminiResp.Data {
+		rawID, _ := m["id"].(string)
+		if rawID == "" {
+			continue
+		}
+		// Strip "models/" prefix returned by the OpenAI-compatible endpoint
+		id := strings.TrimPrefix(rawID, "models/")
+		// Add provider prefix
+		fullID := "gemini/" + id
+		// Skip non-chat models (embedding, tts, image, robotics, etc.)
+		lower := strings.ToLower(id)
+		if strings.Contains(lower, "embedding") ||
+			strings.Contains(lower, "-tts") ||
+			strings.Contains(lower, "-image") ||
+			strings.Contains(lower, "robotics") ||
+			strings.Contains(lower, "computer-use") {
+			continue
+		}
+		params := 0
+		ctxLength := 1048576 // Gemini default context
+		if spec, ok := LookupKnownModel(fullID); ok {
+			params = spec.Params
+			ctxLength = spec.Ctx
+		}
+		models = append(models, ModelCandidate{
+			ID:              fullID,
+			Provider:        "gemini",
+			Parameters:      params,
+			ContextLength:   ctxLength,
+			PromptPrice:     0,
+			CompletionPrice: 0,
+		})
+	}
+	b.log(fmt.Sprintf("gemini: found %d models", len(models)))
+	return models
 }
 
 // measureGeminiLatency uses a lightweight models list request to measure
 // latency without wasting free tier chat quota.
 func (b *Benchmarker) measureGeminiLatency(ctx context.Context) (float64, error) {
-url := "https://generativelanguage.googleapis.com/v1beta/openai/models"
-req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-if err != nil {
-return 0, err
-}
-if apiKey := b.APIKeys["gemini"]; apiKey != "" {
-req.Header.Set("Authorization", "Bearer "+apiKey)
-}
-startTime := time.Now()
-resp, err := b.Client.Do(req)
-if err != nil {
-return 0, err
-}
-defer resp.Body.Close()
-if resp.StatusCode != http.StatusOK {
-return 0, fmt.Errorf("gemini latency check: %d", resp.StatusCode)
-}
-latency := time.Since(startTime).Seconds()
-b.log(fmt.Sprintf("gemini latency (models list): %.3fs", latency))
-return latency, nil
+	url := "https://generativelanguage.googleapis.com/v1beta/openai/models"
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return 0, err
+	}
+	if apiKey := b.APIKeys["gemini"]; apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+	}
+	startTime := time.Now()
+	resp, err := b.Client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("gemini latency check: %d", resp.StatusCode)
+	}
+	latency := time.Since(startTime).Seconds()
+	b.log(fmt.Sprintf("gemini latency (models list): %.3fs", latency))
+	return latency, nil
 }
 
 func (b *Benchmarker) MeasureLatency(ctx context.Context, modelID, provider string) (float64, error) {
@@ -315,15 +321,15 @@ func (b *Benchmarker) MeasureLatency(ctx context.Context, modelID, provider stri
 	for _, prefix := range []string{"nvidia_nim/", "nvidia/", "gemini/", "siliconflow/", "together/", "novita/", "nebius/", "deepseek/", "ai21/", "replicate/", "dashscope/", "minimax/", "moonshot/", "stepfun/", "zhipu/", "internlm/", "arcee/", "perplexity/", "xai/", "hunyuan/"} {
 		apiModelID = strings.TrimPrefix(apiModelID, prefix)
 	}
-if provider == "gemini" {
-apiModelID = strings.TrimPrefix(apiModelID, "gemini/")
-}
+	if provider == "gemini" {
+		apiModelID = strings.TrimPrefix(apiModelID, "gemini/")
+	}
 
 	payload := map[string]interface{}{
-		"model":    modelID,
-		"messages": []map[string]string{{"role": "user", "content": "hi"}},
+		"model":      modelID,
+		"messages":   []map[string]string{{"role": "user", "content": "hi"}},
 		"max_tokens": 1,
-		"stream":   true,
+		"stream":     true,
 	}
 
 	body, _ := json.Marshal(payload)
@@ -367,7 +373,9 @@ apiModelID = strings.TrimPrefix(apiModelID, "gemini/")
 func (b *Benchmarker) fetchHuggingFaceModels(ctx context.Context) []ModelCandidate {
 	url := "https://huggingface.co/api/models?filter=text-generation&sort=trendingScore&limit=50"
 	resp, err := b.Client.Get(url)
-	if err != nil { return nil }
+	if err != nil {
+		return nil
+	}
 	defer resp.Body.Close()
 
 	var data []map[string]interface{}
@@ -376,11 +384,17 @@ func (b *Benchmarker) fetchHuggingFaceModels(ctx context.Context) []ModelCandida
 	var candidates []ModelCandidate
 	for _, m := range data {
 		id, _ := m["id"].(string)
-		if id == "" { continue }
+		if id == "" {
+			continue
+		}
 
 		params := b.ExtractParameters(id, "", "")
-		if params < b.MinParams && params != 0 { continue }
-		if IsExcluded(id) { continue }
+		if params < b.MinParams && params != 0 {
+			continue
+		}
+		if IsExcluded(id) {
+			continue
+		}
 
 		candidates = append(candidates, ModelCandidate{
 			ID:         id,
@@ -431,43 +445,65 @@ func (b *Benchmarker) getModelsURL(provider string) string {
 	base := b.BaseURLs[provider]
 	switch provider {
 	case "openrouter":
-		if base == "" { return "https://openrouter.ai/api/v1/models" }
+		if base == "" {
+			return "https://openrouter.ai/api/v1/models"
+		}
 		return base + "/models"
 	case "groq":
-		if base == "" { return "https://api.groq.com/openai/v1/models" }
+		if base == "" {
+			return "https://api.groq.com/openai/v1/models"
+		}
 		return base + "/models"
 	case "deepinfra":
-		if base == "" { return "https://api.deepinfra.com/v1/openai/models" }
+		if base == "" {
+			return "https://api.deepinfra.com/v1/openai/models"
+		}
 		return base + "/openai/models"
 	case "cerebras":
-		if base == "" { return "https://api.cerebras.ai/v1/models" }
+		if base == "" {
+			return "https://api.cerebras.ai/v1/models"
+		}
 		return base + "/models"
 	case "github":
-		if base == "" { return "https://models.inference.ai.azure.com/models" }
+		if base == "" {
+			return "https://models.inference.ai.azure.com/models"
+		}
 		return base
 	case "nvidia", "nvidia_nim":
-		if base == "" { return "https://integrate.api.nvidia.com/v1/models" }
+		if base == "" {
+			return "https://integrate.api.nvidia.com/v1/models"
+		}
 		return base + "/models"
 	case "mistral":
-		if base == "" { return "https://api.mistral.ai/v1/models" }
+		if base == "" {
+			return "https://api.mistral.ai/v1/models"
+		}
 		return base + "/models"
 	case "anthropic":
 		return "https://api.anthropic.com/v1/models"
 	case "opencode_zen":
 		return "https://opencode.ai/zen/v1/models"
 	case "codestral":
-		if base == "" { return "https://codestral.mistral.ai/v1/models" }
+		if base == "" {
+			return "https://codestral.mistral.ai/v1/models"
+		}
 		return base + "/models"
 	case "cohere":
 		return "https://api.cohere.ai/v1/models"
 	case "sambanova":
-		if base == "" { return "https://api.sambanova.ai/v1/models" }
+		if base == "" {
+			return "https://api.sambanova.ai/v1/models"
+		}
 		return base + "/models"
 	case "fireworks":
-		if base == "" { return "https://api.fireworks.ai/inference/v1/models" }
+		if base == "" {
+			return "https://api.fireworks.ai/inference/v1/models"
+		}
 		return base + "/models"
 	case "hyperbolic":
-		if base == "" { return "https://api.hyperbolic.xyz/v1/models" }
+		if base == "" {
+			return "https://api.hyperbolic.xyz/v1/models"
+		}
 		return base + "/models"
 	case "cloudflare":
 		return "https://api.cloudflare.com/client/v4/accounts/" + os.Getenv("CLOUDFLARE_ACCOUNT_ID") + "/ai/v1/models"
@@ -476,14 +512,91 @@ func (b *Benchmarker) getModelsURL(provider string) string {
 	case "vertex_ai":
 		return "https://us-central1-aiplatform.googleapis.com/v1/models"
 	case "openai":
-		if base == "" { return "https://api.openai.com/v1/models" }
+		if base == "" {
+			return "https://api.openai.com/v1/models"
+		}
 		return base + "/models"
 	case "siliconflow":
 		return "https://api.siliconflow.cn/v1/models"
 	case "together":
 		return "https://api.together.xyz/v1/models"
 	case "novita":
-		return "https://api.novita.ai/v3/models"
+		return "https://api.novita.ai/openai/v1/models"
+	case "cline":
+		if base == "" {
+			return "https://api.cline.bot/api/v1/models"
+		}
+		return base + "/models"
+	case "kilo":
+		if base == "" {
+			return "https://api.kilo.ai/api/gateway/models"
+		}
+		return base + "/models"
+	case "fastrouter":
+		if base == "" {
+			return "https://api.fastrouter.ai/api/v1/models"
+		}
+		return base + "/models"
+	case "ollama-cloud":
+		if base == "" {
+			return "https://ollama.com/v1/models"
+		}
+		return base + "/models"
+	case "opencode":
+		if base == "" {
+			return "https://opencode.ai/zen/v1/models"
+		}
+		return base + "/models"
+	case "opencode-go":
+		if base == "" {
+			return "https://opencode.ai/zen/go/v1/models"
+		}
+		return base + "/models"
+	case "llm7":
+		if base == "" {
+			return "https://api.llm7.io/v1/models"
+		}
+		return base + "/models"
+	case "qoder":
+		if base == "" {
+			return "https://api2-v2.qoder.sh/models"
+		}
+		return base + "/models"
+	case "zenmux":
+		if base == "" {
+			return "https://zenmux.ai/api/v1/models"
+		}
+		return base + "/models"
+	case "crofai":
+		if base == "" {
+			return "https://crof.ai/v1/models"
+		}
+		return base + "/models"
+	case "routeway":
+		if base == "" {
+			return "https://api.routeway.ai/v1/models"
+		}
+		return base + "/models"
+	case "tokenrouter":
+		if base == "" {
+			return "https://api.tokenrouter.com/v1/models"
+		}
+		return base + "/models"
+	case "anyapi":
+		if base == "" {
+			return "https://api.anyapi.ai/v1/models"
+		}
+		return base + "/models"
+	case "bai":
+		if base == "" {
+			return "https://api.b.ai/v1/models"
+		}
+		return base + "/models"
+	case "openmodel":
+		if base == "" {
+			return "https://api.openmodel.ai/v1/models"
+		}
+		return base + "/models"
 	case "nebius":
 		return "https://api.studio.nebius.ai/v1/models"
 	case "deepseek":
@@ -513,7 +626,9 @@ func (b *Benchmarker) getModelsURL(provider string) string {
 	case "hunyuan":
 		return "https://api.hunyuan.cloud.tencent.com/v1/models"
 	case "lm_studio":
-		if base == "" { return "http://localhost:1234/v1/models" }
+		if base == "" {
+			return "http://localhost:1234/v1/models"
+		}
 		return base + "/v1/models"
 	}
 	return ""
@@ -526,25 +641,39 @@ func (b *Benchmarker) getCompletionsURL(provider string) string {
 	base := b.BaseURLs[provider]
 	switch provider {
 	case "openrouter":
-		if base == "" { return "https://openrouter.ai/api/v1/chat/completions" }
+		if base == "" {
+			return "https://openrouter.ai/api/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "groq":
-		if base == "" { return "https://api.groq.com/openai/v1/chat/completions" }
+		if base == "" {
+			return "https://api.groq.com/openai/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "deepinfra":
-		if base == "" { return "https://api.deepinfra.com/v1/openai/chat/completions" }
+		if base == "" {
+			return "https://api.deepinfra.com/v1/openai/chat/completions"
+		}
 		return base + "/openai/chat/completions"
 	case "cerebras":
-		if base == "" { return "https://api.cerebras.ai/v1/chat/completions" }
+		if base == "" {
+			return "https://api.cerebras.ai/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "github":
-		if base == "" { return "https://models.inference.ai.azure.com/chat/completions" }
+		if base == "" {
+			return "https://models.inference.ai.azure.com/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "nvidia", "nvidia_nim":
-		if base == "" { return "https://integrate.api.nvidia.com/v1/chat/completions" }
+		if base == "" {
+			return "https://integrate.api.nvidia.com/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "gemini":
-	if base == "" { return "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" }
+		if base == "" {
+			return "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+		}
 		return base
 	case "anthropic":
 		return "https://api.anthropic.com/v1/messages"
@@ -567,23 +696,104 @@ func (b *Benchmarker) getCompletionsURL(provider string) string {
 	case "vertex_ai":
 		return "https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/publishers/google/models/"
 	case "mistral":
-		if base == "" { return "https://api.mistral.ai/v1/chat/completions" }
+		if base == "" {
+			return "https://api.mistral.ai/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "huggingface":
 		// Hugging Face uses per-model endpoints
 		return "https://api-inference.huggingface.co/models/"
 	case "ollama":
-		if base == "" { return "http://localhost:11434/v1/chat/completions" }
+		if base == "" {
+			return "http://localhost:11434/v1/chat/completions"
+		}
 		return base + "/v1/chat/completions"
 	case "openai":
-		if base == "" { return "https://api.openai.com/v1/chat/completions" }
+		if base == "" {
+			return "https://api.openai.com/v1/chat/completions"
+		}
 		return base + "/chat/completions"
 	case "siliconflow":
 		return "https://api.siliconflow.cn/v1/chat/completions"
 	case "together":
 		return "https://api.together.xyz/v1/chat/completions"
 	case "novita":
-		return "https://api.novita.ai/v3/chat/completions"
+		return "https://api.novita.ai/openai/v1/chat/completions"
+	case "cline":
+		if base == "" {
+			return "https://api.cline.bot/api/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "kilo":
+		if base == "" {
+			return "https://api.kilo.ai/api/gateway/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "fastrouter":
+		if base == "" {
+			return "https://api.fastrouter.ai/api/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "ollama-cloud":
+		if base == "" {
+			return "https://ollama.com/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "opencode":
+		if base == "" {
+			return "https://opencode.ai/zen/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "opencode-go":
+		if base == "" {
+			return "https://opencode.ai/zen/go/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "llm7":
+		if base == "" {
+			return "https://api.llm7.io/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "qoder":
+		if base == "" {
+			return "https://api2-v2.qoder.sh/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "zenmux":
+		if base == "" {
+			return "https://zenmux.ai/api/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "crofai":
+		if base == "" {
+			return "https://crof.ai/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "routeway":
+		if base == "" {
+			return "https://api.routeway.ai/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "tokenrouter":
+		if base == "" {
+			return "https://api.tokenrouter.com/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "anyapi":
+		if base == "" {
+			return "https://api.anyapi.ai/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "bai":
+		if base == "" {
+			return "https://api.b.ai/v1/chat/completions"
+		}
+		return base + "/chat/completions"
+	case "openmodel":
+		if base == "" {
+			return "https://api.openmodel.ai/v1/chat/completions"
+		}
+		return base + "/chat/completions"
 	case "nebius":
 		return "https://api.studio.nebius.ai/v1/chat/completions"
 	case "deepseek":
@@ -613,19 +823,25 @@ func (b *Benchmarker) getCompletionsURL(provider string) string {
 	case "hunyuan":
 		return "https://api.hunyuan.cloud.tencent.com/v1/chat/completions"
 	case "lm_studio":
-		if base == "" { return "http://localhost:1234/v1/chat/completions" }
+		if base == "" {
+			return "http://localhost:1234/v1/chat/completions"
+		}
 		return base + "/v1/chat/completions"
 	}
 	return ""
 }
 
 func min(a, b int) int {
-	if a < b { return a }
+	if a < b {
+		return a
+	}
 	return b
 }
 
 func minF(a, b float64) float64 {
-	if a < b { return a }
+	if a < b {
+		return a
+	}
 	return b
 }
 
@@ -675,8 +891,12 @@ func (b *Benchmarker) FilterCandidates(candidates []ModelCandidate, database *sq
 func (b *Benchmarker) FinalBenchmarkFilter(candidates []ModelCandidate) []ModelCandidate {
 	var valid []ModelCandidate
 	for _, m := range candidates {
-		if IsDeadModel(m.ID) { continue }
-		if IsExcluded(m.ID) { continue }
+		if IsDeadModel(m.ID) {
+			continue
+		}
+		if IsExcluded(m.ID) {
+			continue
+		}
 		valid = append(valid, m)
 	}
 	return valid
@@ -687,36 +907,64 @@ func (b *Benchmarker) ForceInjectKnownModels(existingIDs map[string]bool) []Mode
 	var known []ModelCandidate
 	for modelID, spec := range KnownModels {
 		bareID := modelID
-		if idx := strings.Index(modelID, "/"); idx >= 0 { bareID = modelID[idx+1:] }
-		if existingIDs[bareID] || existingIDs[modelID] { continue }
-		if IsDeadProvider(spec.Provider) { continue }
-		if IsExcluded(modelID) || IsExcluded(bareID) { continue }
-		if IsDeadModel(modelID) || IsDeadModel(bareID) { continue }
+		if idx := strings.Index(modelID, "/"); idx >= 0 {
+			bareID = modelID[idx+1:]
+		}
+		if existingIDs[bareID] || existingIDs[modelID] {
+			continue
+		}
+		if IsDeadProvider(spec.Provider) {
+			continue
+		}
+		if IsExcluded(modelID) || IsExcluded(bareID) {
+			continue
+		}
+		if IsDeadModel(modelID) || IsDeadModel(bareID) {
+			continue
+		}
 		effectiveProv := spec.Provider
 		if effectiveProv == "nvidia_nim" {
 			if _, ok := b.APIKeys["nvidia_nim"]; !ok {
-				if _, ok2 := b.APIKeys["nvidia"]; ok2 { effectiveProv = "nvidia" } else { continue }
+				if _, ok2 := b.APIKeys["nvidia"]; ok2 {
+					effectiveProv = "nvidia"
+				} else {
+					continue
+				}
 			}
 		} else {
-			if _, ok := b.APIKeys[effectiveProv]; !ok { continue }
+			if _, ok := b.APIKeys[effectiveProv]; !ok {
+				continue
+			}
 		}
 		known = append(known, ModelCandidate{ID: bareID, Provider: spec.Provider, Parameters: spec.Params, ContextLength: spec.Ctx})
 		existingIDs[bareID] = true
 	}
-	if len(known) > 0 { b.log(fmt.Sprintf("Force-including %d known good models", len(known))) }
+	if len(known) > 0 {
+		b.log(fmt.Sprintf("Force-including %d known good models", len(known)))
+	}
 	return known
 }
 
 // QuickPulse re-benchmarks the top N models (Tier 1, every 10 min).
 func (b *Benchmarker) QuickPulse(ctx context.Context, ranked RankedModels, topN int, database *sql.DB) (RankedModels, bool) {
-	if len(ranked) == 0 { return ranked, false }
-	if topN > len(ranked) { topN = len(ranked) }
+	if len(ranked) == 0 {
+		return ranked, false
+	}
+	if topN > len(ranked) {
+		topN = len(ranked)
+	}
 	b.log(fmt.Sprintf("Quick pulse: re-checking top %d models...", topN))
 	oldOrder := make([]string, topN)
-	for i, m := range ranked[:topN] { oldOrder[i] = m.ID }
+	for i, m := range ranked[:topN] {
+		oldOrder[i] = m.ID
+	}
 	sem := make(chan struct{}, 3)
 	var wg sync.WaitGroup
-	type result struct{ idx int; lat float64; err error }
+	type result struct {
+		idx int
+		lat float64
+		err error
+	}
 	results := make(chan result, topN)
 	for i, m := range ranked[:topN] {
 		wg.Add(1)
@@ -738,7 +986,9 @@ func (b *Benchmarker) QuickPulse(ctx context.Context, ranked RankedModels, topN 
 			m.Latency = r.lat
 			m.Score = newScore
 			b.log(fmt.Sprintf("  Pulse: %s (%s): %.3fs score=%.1f", m.ID, m.Provider, r.lat, newScore))
-			if absF(newScore-oldScore) > 0.3 { updated = true }
+			if absF(newScore-oldScore) > 0.3 {
+				updated = true
+			}
 			RecordProbe(database, m.ID, m.Provider, r.lat, true, newScore, m.ContextLength, m.Parameters)
 		} else {
 			m.Latency = 0
@@ -750,9 +1000,14 @@ func (b *Benchmarker) QuickPulse(ctx context.Context, ranked RankedModels, topN 
 	}
 	sort.Slice(ranked, func(i, j int) bool { return ranked[i].Score > ranked[j].Score })
 	newOrder := make([]string, topN)
-	for i, m := range ranked[:topN] { newOrder[i] = m.ID }
+	for i, m := range ranked[:topN] {
+		newOrder[i] = m.ID
+	}
 	for i := range oldOrder {
-		if oldOrder[i] != newOrder[i] { updated = true; break }
+		if oldOrder[i] != newOrder[i] {
+			updated = true
+			break
+		}
 	}
 	if updated {
 		b.log("  Pulse: rankings changed")
@@ -764,13 +1019,17 @@ func (b *Benchmarker) QuickPulse(ctx context.Context, ranked RankedModels, topN 
 
 // RecordProbe writes a probe result to the database.
 func RecordProbe(database *sql.DB, modelID, provider string, latency float64, success bool, score float64, ctxLen, params int) {
-	if database == nil { return }
+	if database == nil {
+		return
+	}
 	database.Exec("INSERT INTO probe_history (model_id, provider_name, timestamp, latency, success, score, context_length, parameters) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		modelID, provider, time.Now(), latency, success, score, ctxLen, params)
 }
 
 func absF(a float64) float64 {
-	if a < 0 { return -a }
+	if a < 0 {
+		return -a
+	}
 	return a
 }
 
@@ -807,23 +1066,23 @@ func (b *Benchmarker) RunBenchmark(ctx context.Context, candidates []ModelCandid
 				fmt.Printf("Benchmark failed for %s/%s: %v\n", m.Provider, m.ID, err)
 			}
 
-if success {
-    m.Latency = lat
-    m.Score = b.CalculateScore(m.Parameters, lat, m.ContextLength)
-    m.LastBenchmark = time.Now()
+			if success {
+				m.Latency = lat
+				m.Score = b.CalculateScore(m.Parameters, lat, m.ContextLength)
+				m.LastBenchmark = time.Now()
 
-    if m.Provider == "ollama" || m.Provider == "lm_studio" {
-        b.cacheMu.Lock()
-        b.smartCache[m.ID] = m
-        b.cacheMu.Unlock()
-    }
-} else {
-    // Failed benchmarks still appear in model list with a low score
-    m.Latency = 0 // no valid measurement
-    m.Score = 0.1    // very low score
-    m.LastBenchmark = time.Now()
-}
-results <- m
+				if m.Provider == "ollama" || m.Provider == "lm_studio" {
+					b.cacheMu.Lock()
+					b.smartCache[m.ID] = m
+					b.cacheMu.Unlock()
+				}
+			} else {
+				// Failed benchmarks still appear in model list with a low score
+				m.Latency = 0 // no valid measurement
+				m.Score = 0.1 // very low score
+				m.LastBenchmark = time.Now()
+			}
+			results <- m
 
 			if dbConn != nil {
 				db.RecordProbe(dbConn, m.ID, m.Provider, lat, success, errMsg, m.Score, m.ContextLength, m.Parameters)
@@ -856,11 +1115,11 @@ results <- m
 // Filters out dead/excluded models and sorts by success rate + latency.
 // This provides immediate models on startup before benchmarking finishes.
 func (b *Benchmarker) LoadFromHistory(dbResults []struct {
-	ModelID    string
-	Provider   string
-	AvgLatency float64
+	ModelID     string
+	Provider    string
+	AvgLatency  float64
 	SuccessRate float64
-	Probes     int
+	Probes      int
 }) RankedModels {
 	var candidates []ModelCandidate
 	for _, r := range dbResults {

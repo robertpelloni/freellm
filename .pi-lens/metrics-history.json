@@ -3,14 +3,14 @@
   "files": {
     "cmd\\app\\main.go": {
       "latest": {
-        "commit": "2492966",
-        "timestamp": "2026-08-01T19:50:04.909Z",
-        "mi": 49.9,
-        "cognitive": 64,
-        "nesting": 3,
-        "lines": 239,
-        "maxCyclomatic": 16,
-        "entropy": 5.76
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T15:41:52.043Z",
+        "mi": 40.1,
+        "cognitive": 540,
+        "nesting": 6,
+        "lines": 849,
+        "maxCyclomatic": 144,
+        "entropy": 6.74
       },
       "history": [
         {
@@ -32,6 +32,16 @@
           "lines": 239,
           "maxCyclomatic": 16,
           "entropy": 5.76
+        },
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T15:41:52.043Z",
+          "mi": 40.1,
+          "cognitive": 540,
+          "nesting": 6,
+          "lines": 849,
+          "maxCyclomatic": 144,
+          "entropy": 6.74
         }
       ],
       "trend": "improving"
@@ -88,12 +98,12 @@
     },
     "internal\\engine\\benchmarker.go": {
       "latest": {
-        "commit": "8bc43bc",
-        "timestamp": "2026-07-13T03:34:29.778Z",
-        "mi": 37.9,
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:11:29.908Z",
+        "mi": 37.8,
         "cognitive": 612,
         "nesting": 5,
-        "lines": 807,
+        "lines": 801,
         "maxCyclomatic": 52,
         "entropy": 6.58
       },
@@ -105,6 +115,16 @@
           "cognitive": 612,
           "nesting": 5,
           "lines": 807,
+          "maxCyclomatic": 52,
+          "entropy": 6.58
+        },
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:11:29.908Z",
+          "mi": 37.8,
+          "cognitive": 612,
+          "nesting": 5,
+          "lines": 801,
           "maxCyclomatic": 52,
           "entropy": 6.58
         }
@@ -185,7 +205,207 @@
         }
       ],
       "trend": "stable"
+    },
+    "known_models.py": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:10:53.644Z",
+        "mi": 59.1,
+        "cognitive": 97,
+        "nesting": 5,
+        "lines": 170,
+        "maxCyclomatic": 30,
+        "entropy": 7.35
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:10:53.644Z",
+          "mi": 59.1,
+          "cognitive": 97,
+          "nesting": 5,
+          "lines": 170,
+          "maxCyclomatic": 30,
+          "entropy": 7.35
+        }
+      ],
+      "trend": "stable"
+    },
+    "internal\\engine\\known_models.go": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:11:05.029Z",
+        "mi": 56.5,
+        "cognitive": 103,
+        "nesting": 3,
+        "lines": 246,
+        "maxCyclomatic": 34,
+        "entropy": 4.08
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:11:05.029Z",
+          "mi": 56.5,
+          "cognitive": 103,
+          "nesting": 3,
+          "lines": 246,
+          "maxCyclomatic": 34,
+          "entropy": 4.08
+        }
+      ],
+      "trend": "stable"
+    },
+    "internal\\config\\manager.go": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:11:25.521Z",
+        "mi": 50.9,
+        "cognitive": 101,
+        "nesting": 5,
+        "lines": 208,
+        "maxCyclomatic": 21,
+        "entropy": 5.87
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:11:25.521Z",
+          "mi": 50.9,
+          "cognitive": 101,
+          "nesting": 5,
+          "lines": 208,
+          "maxCyclomatic": 21,
+          "entropy": 5.87
+        }
+      ],
+      "trend": "stable"
+    },
+    "test_free_models.py": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:11:40.160Z",
+        "mi": 54.8,
+        "cognitive": 26,
+        "nesting": 4,
+        "lines": 151,
+        "maxCyclomatic": 5,
+        "entropy": 6.7
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:11:40.160Z",
+          "mi": 54.8,
+          "cognitive": 26,
+          "nesting": 4,
+          "lines": 151,
+          "maxCyclomatic": 5,
+          "entropy": 6.7
+        }
+      ],
+      "trend": "stable"
+    },
+    "landscape_probe.py": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:13:36.499Z",
+        "mi": 54.4,
+        "cognitive": 76,
+        "nesting": 4,
+        "lines": 142,
+        "maxCyclomatic": 12,
+        "entropy": 6.08
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:13:36.499Z",
+          "mi": 54.4,
+          "cognitive": 76,
+          "nesting": 4,
+          "lines": 142,
+          "maxCyclomatic": 12,
+          "entropy": 6.08
+        }
+      ],
+      "trend": "stable"
+    },
+    "internal\\engine\\benchmarker_test.go": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-27T14:24:54.677Z",
+        "mi": 70.8,
+        "cognitive": 7,
+        "nesting": 3,
+        "lines": 30,
+        "maxCyclomatic": 2,
+        "entropy": 4.52
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-27T14:24:54.677Z",
+          "mi": 70.8,
+          "cognitive": 7,
+          "nesting": 3,
+          "lines": 30,
+          "maxCyclomatic": 2,
+          "entropy": 4.52
+        }
+      ],
+      "trend": "stable"
+    },
+    "internal\\engine\\oauth_tokens.go": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-28T01:54:08.625Z",
+        "mi": 55.5,
+        "cognitive": 72,
+        "nesting": 5,
+        "lines": 164,
+        "maxCyclomatic": 13,
+        "entropy": 5.21
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-28T01:54:08.625Z",
+          "mi": 55.5,
+          "cognitive": 72,
+          "nesting": 5,
+          "lines": 164,
+          "maxCyclomatic": 13,
+          "entropy": 5.21
+        }
+      ],
+      "trend": "stable"
+    },
+    "internal\\engine\\oauth_tokens_test.go": {
+      "latest": {
+        "commit": "fdfc74d",
+        "timestamp": "2026-11-28T01:54:34.262Z",
+        "mi": 69.8,
+        "cognitive": 14,
+        "nesting": 2,
+        "lines": 46,
+        "maxCyclomatic": 6,
+        "entropy": 4.94
+      },
+      "history": [
+        {
+          "commit": "fdfc74d",
+          "timestamp": "2026-11-28T01:54:34.262Z",
+          "mi": 69.8,
+          "cognitive": 14,
+          "nesting": 2,
+          "lines": 46,
+          "maxCyclomatic": 6,
+          "entropy": 4.94
+        }
+      ],
+      "trend": "stable"
     }
   },
-  "capturedAt": "2026-08-01T19:56:19.590Z"
+  "capturedAt": "2026-11-28T01:54:39.281Z"
 }

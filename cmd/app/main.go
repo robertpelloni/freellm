@@ -19,10 +19,10 @@ import (
 
 	"github.com/gen2brain/beeep"
 	"github.com/getlantern/systray"
+	"github.com/robertpelloni/freellm/internal/a2a"
 	"github.com/robertpelloni/freellm/internal/config"
 	"github.com/robertpelloni/freellm/internal/db"
 	"github.com/robertpelloni/freellm/internal/engine"
-	"github.com/robertpelloni/freellm/internal/a2a"
 	"github.com/robertpelloni/freellm/internal/icon"
 	"github.com/robertpelloni/freellm/internal/proxy"
 	"github.com/robertpelloni/freellm/internal/ui"
@@ -30,7 +30,7 @@ import (
 )
 
 var (
-	kernel32         = syscall.NewLazyDLL("kernel32.dll")
+	kernel32        = syscall.NewLazyDLL("kernel32.dll")
 	procCreateMutex = kernel32.NewProc("CreateMutexW")
 )
 
@@ -116,7 +116,7 @@ func loadEnv(path string) {
 		value := strings.TrimSpace(parts[1])
 		// Remove quotes if present
 		value = strings.Trim(value, `"'`)
-		
+
 		// Fix doubled keys (common copy-paste error)
 		if len(value) > 40 && strings.HasPrefix(value, "sk-") {
 			half := len(value) / 2
@@ -186,13 +186,13 @@ func onReady() {
 		"cloudflare":   os.Getenv("CLOUDFLARE_API_KEY"),
 		"opencode_zen": os.Getenv("OPENCODE_ZEN_API_KEY"),
 		"codestral":    os.Getenv("CODESTRAL_API_KEY"),
-		"nvidia_nim": os.Getenv("NVIDIA_API_KEY"),
-		"siliconflow": os.Getenv("SILICONFLOW_API_KEY"),
-		"together": os.Getenv("TOGETHER_API_KEY"),
-		"novita": os.Getenv("NOVITA_API_KEY"),
-		"nebius": os.Getenv("NEBIUS_API_KEY"),
-		"deepseek": os.Getenv("DEEPSEEK_API_KEY"),
-		"ai21": os.Getenv("AI21_API_KEY"),
+		"nvidia_nim":   os.Getenv("NVIDIA_API_KEY"),
+		"siliconflow":  os.Getenv("SILICONFLOW_API_KEY"),
+		"together":     os.Getenv("TOGETHER_API_KEY"),
+		"novita":       os.Getenv("NOVITA_API_KEY"),
+		"nebius":       os.Getenv("NEBIUS_API_KEY"),
+		"deepseek":     os.Getenv("DEEPSEEK_API_KEY"),
+		"ai21":         os.Getenv("AI21_API_KEY"),
 		"replicate":    os.Getenv("REPLICATE_API_TOKEN"),
 		"dashscope":    os.Getenv("DASHSCOPE_API_KEY"),
 		"minimax":      os.Getenv("MINIMAX_API_KEY"),
@@ -204,6 +204,31 @@ func onReady() {
 		"perplexity":   os.Getenv("PERPLEXITY_API_KEY"),
 		"xai":          os.Getenv("XAI_API_KEY"),
 		"hunyuan":      os.Getenv("HUNYUAN_API_KEY"),
+		// New free-inference providers (from pi-free extension catalog, 2026-11)
+		"cline":        os.Getenv("CLINE_API_KEY"),
+		"kilo":         os.Getenv("KILOCODE_API_KEY"),
+		"fastrouter":   os.Getenv("FASTROUTER_API_KEY"),
+		"ollama-cloud": os.Getenv("OLLAMA_API_KEY"),
+		"opencode":     os.Getenv("OPENCODE_ZEN_API_KEY"),
+		"opencode-go":  os.Getenv("OPENCODE_ZEN_API_KEY"),
+		"llm7":         os.Getenv("LLM7_API_KEY"),
+		"qoder":        os.Getenv("QODER_API_KEY"),
+		"zenmux":       os.Getenv("ZENMUX_API_KEY"),
+		"crofai":       os.Getenv("CROFAI_API_KEY"),
+		"routeway":     os.Getenv("ROUTEWAY_API_KEY"),
+		"tokenrouter":  os.Getenv("TOKENROUTER_API_KEY"),
+		"anyapi":       os.Getenv("ANYAPI_API_KEY"),
+		"bai":          os.Getenv("BAI_API_KEY"),
+		"openmodel":    os.Getenv("OPENMODEL_API_KEY"),
+	}
+
+	// Merge live OAuth tokens from ~/.pi/agent/auth.json (cline/kilo auto-refresh).
+	// These win over env vars so a pi /login keeps FreeLLM working without
+	// duplicating secrets in the environment.
+	for k, v := range engine.ResolveFreeOAuthKeys() {
+		if v != "" {
+			apiKeys[k] = v
+		}
 	}
 
 	keyCount := 0
@@ -222,9 +247,9 @@ func onReady() {
 	benchmarker.BaseURLs["together"] = "https://api.together.xyz/v1"
 	benchmarker.BaseURLs["together_models"] = "https://api.together.xyz/v1/models"
 	benchmarker.BaseURLs["together_completions"] = "https://api.together.xyz/v1/chat/completions"
-	benchmarker.BaseURLs["novita"] = "https://api.novita.ai/v3"
-	benchmarker.BaseURLs["novita_models"] = "https://api.novita.ai/v3/model"
-	benchmarker.BaseURLs["novita_completions"] = "https://api.novita.ai/v3/chat/completions"
+	benchmarker.BaseURLs["novita"] = "https://api.novita.ai/openai/v1"
+	benchmarker.BaseURLs["novita_models"] = "https://api.novita.ai/openai/v1/models"
+	benchmarker.BaseURLs["novita_completions"] = "https://api.novita.ai/openai/v1/chat/completions"
 	benchmarker.BaseURLs["nebius"] = "https://api.studio.nebius.ai/v1"
 	benchmarker.BaseURLs["nebius_models"] = "https://api.studio.nebius.ai/v1/models"
 	benchmarker.BaseURLs["nebius_completions"] = "https://api.studio.nebius.ai/v1/chat/completions"
@@ -316,7 +341,6 @@ func onReady() {
 	swarm := a2a.NewSwarmCoordinator(a2a.DefaultSwarmConfig(), a2aServer)
 	_ = swarm // Available for API-driven agent registration
 	log.Printf("[A2A-SWARM] Coordinator ready (max %d concurrent agents)", a2a.DefaultSwarmConfig().MaxConcurrentAgents)
-
 
 	// Load cached rankings from disk for instant startup
 	rankingsCache := engine.NewRankingsCache(".")
@@ -539,7 +563,9 @@ func onReady() {
 			// Check if last-used model is already in top 10
 			found := false
 			for i, m := range models {
-				if i >= 10 { break }
+				if i >= 10 {
+					break
+				}
 				if m.ID == lastModel && m.Provider == lastProvider {
 					found = true
 					break
@@ -557,13 +583,23 @@ func onReady() {
 		}
 
 		pCount := gateway.PrimaryCount
-		if pCount > 15 { pCount = 15 }
-		if len(models) < pCount { pCount = len(models) }
+		if pCount > 15 {
+			pCount = 15
+		}
+		if len(models) < pCount {
+			pCount = len(models)
+		}
 		maxModels := 65
-		if len(models) < maxModels { maxModels = len(models) }
+		if len(models) < maxModels {
+			maxModels = len(models)
+		}
 		fCount := maxModels - pCount
-		if fCount > 50 { fCount = 50 }
-		if fCount < 0 { fCount = 0 }
+		if fCount > 50 {
+			fCount = 50
+		}
+		if fCount < 0 {
+			fCount = 0
+		}
 
 		mPrimaryGroup.SetTitle(fmt.Sprintf("\u2605 Primary (%d)", pCount))
 		mFallbackGroup.SetTitle(fmt.Sprintf("  Fallback (%d)", fCount))
@@ -573,9 +609,13 @@ func onReady() {
 			if i < pCount && i < len(models) {
 				m := models[i]
 				latStr := "?"
-				if m.Latency > 0 { latStr = fmt.Sprintf("%.2fs", m.Latency) }
+				if m.Latency > 0 {
+					latStr = fmt.Sprintf("%.2fs", m.Latency)
+				}
 				scoreStr := ""
-				if m.Score > 0 { scoreStr = fmt.Sprintf("score=%.0f", m.Score) }
+				if m.Score > 0 {
+					scoreStr = fmt.Sprintf("score=%.0f", m.Score)
+				}
 				primarySlots[i].SetTitle(fmt.Sprintf("\u2605 %s (%s) %s %s", m.ID, m.Provider, latStr, scoreStr))
 				primarySlotIDs[i] = m.ID
 				primarySlots[i].Enable()
@@ -592,9 +632,13 @@ func onReady() {
 			if i < fCount && mi < len(models) {
 				m := models[mi]
 				latStr := "?"
-				if m.Latency > 0 { latStr = fmt.Sprintf("%.2fs", m.Latency) }
+				if m.Latency > 0 {
+					latStr = fmt.Sprintf("%.2fs", m.Latency)
+				}
 				scoreStr := ""
-				if m.Score > 0 { scoreStr = fmt.Sprintf("score=%.0f", m.Score) }
+				if m.Score > 0 {
+					scoreStr = fmt.Sprintf("score=%.0f", m.Score)
+				}
 				fallbackSlots[i].SetTitle(fmt.Sprintf("  %s (%s) %s %s", m.ID, m.Provider, latStr, scoreStr))
 				fallbackSlotIDs[i] = m.ID
 				fallbackSlots[i].Enable()
@@ -639,7 +683,9 @@ func onReady() {
 			systray.SetIcon(icon.Red)
 		}
 		topLatStr := "?"
-		if lat > 0 { topLatStr = fmt.Sprintf("%.2fs", lat) }
+		if lat > 0 {
+			topLatStr = fmt.Sprintf("%.2fs", lat)
+		}
 		// Show last-used model in tray title (what was actually routed)
 		if lastModel != "" {
 			systray.SetTitle(fmt.Sprintf("FreeLLM: %s", lastModel))
@@ -679,16 +725,16 @@ func onReady() {
 					uiServer.UpdateModels(ranked)
 
 					// Save rankings to disk cache for instant next startup
-	// Only save if top model has a positive score
-	if len(ranked) > 0 && ranked[0].Score > 0 {
-		if err := rankingsCache.Save(ranked); err != nil {
-			log.Printf("Cache save failed: %v", err)
-		} else {
-			log.Printf("Saved rankings cache (%d models, top score: %.1f)", len(ranked), ranked[0].Score)
-		}
-	} else if len(ranked) > 0 {
-		log.Printf("Skipping cache save: top score negative (%.1f), preserving existing cache", ranked[0].Score)
-	}
+					// Only save if top model has a positive score
+					if len(ranked) > 0 && ranked[0].Score > 0 {
+						if err := rankingsCache.Save(ranked); err != nil {
+							log.Printf("Cache save failed: %v", err)
+						} else {
+							log.Printf("Saved rankings cache (%d models, top score: %.1f)", len(ranked), ranked[0].Score)
+						}
+					} else if len(ranked) > 0 {
+						log.Printf("Skipping cache save: top score negative (%.1f), preserving existing cache", ranked[0].Score)
+					}
 
 					for _, m := range ranked {
 						db.UpdateModelPricing(database, m.ID, m.Provider, m.PromptPrice, m.CompletionPrice)
@@ -698,8 +744,10 @@ func onReady() {
 					if len(ranked) > 0 {
 						topModel = ranked[0].ID
 						syncLatStr := "?"
-			if ranked[0].Latency > 0 { syncLatStr = fmt.Sprintf("%.2fs", ranked[0].Latency) }
-			notify("Sync Complete", fmt.Sprintf("Top Model: %s (%s)", topModel, syncLatStr))
+						if ranked[0].Latency > 0 {
+							syncLatStr = fmt.Sprintf("%.2fs", ranked[0].Latency)
+						}
+						notify("Sync Complete", fmt.Sprintf("Top Model: %s (%s)", topModel, syncLatStr))
 					}
 					db.LogActivity(database, "Sync Complete", topModel, fmt.Sprintf("Ranked %d models", len(ranked)))
 					// Send results back to main loop for safe systray updates
@@ -718,7 +766,7 @@ func onReady() {
 					}
 				}
 				updateTrayStatus()
-			rebuildDynamicMenu()
+				rebuildDynamicMenu()
 			}
 
 			select {
@@ -842,21 +890,26 @@ func onReady() {
 				n, _ := strconv.Atoi(action.data)
 				gateway.FanOutSize = n
 				log.Printf("Parallel Fan-out set to %d", n)
-				
+
 				// Uncheck all first
 				mParallel1.Uncheck()
 				mParallel2.Uncheck()
 				mParallel3.Uncheck()
 				mParallel4.Uncheck()
 				mParallel5.Uncheck()
-				
+
 				// Check the selected one
 				switch n {
-				case 1: mParallel1.Check()
-				case 2: mParallel2.Check()
-				case 3: mParallel3.Check()
-				case 4: mParallel4.Check()
-				case 5: mParallel5.Check()
+				case 1:
+					mParallel1.Check()
+				case 2:
+					mParallel2.Check()
+				case 3:
+					mParallel3.Check()
+				case 4:
+					mParallel4.Check()
+				case 5:
+					mParallel5.Check()
 				}
 				notify("FreeLLM", fmt.Sprintf("Parallel Fan-out: %d models", n))
 

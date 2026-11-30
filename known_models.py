@@ -13,144 +13,326 @@ Update this dictionary as new frontier/free models are discovered.
 # values: params (billions), ctx (tokens), provider
 
 KNOWN_MODELS = {
-    # -- GitHub Models (Azure Inference) --
-    # Only models confirmed available on models.inference.ai.azure.com
-    "github/Meta-Llama-3.1-405B-Instruct": {"params": 405, "ctx": 128000, "provider": "github"},
-    "github/Meta-Llama-3.1-8B-Instruct": {"params": 8, "ctx": 131072, "provider": "github"},
-    "github/gpt-4o": {"params": 175, "ctx": 128000, "provider": "github"},
-    "github/gpt-4o-mini": {"params": 8, "ctx": 128000, "provider": "github"},
-
-    # -- OpenRouter Free Models (confirmed active 2025-06) --
-    "openrouter/google/gemma-4-31b-it:free": {"params": 27, "ctx": 131072, "provider": "openrouter"},
-    "openrouter/google/gemma-4-26b-a4b-it:free": {"params": 26, "ctx": 131072, "provider": "openrouter"},
-    "openrouter/nvidia/nemotron-3-super-120b-a12b:free": {"params": 120, "ctx": 4096, "provider": "openrouter"},
-    "openrouter/nvidia/nemotron-3-nano-30b-a3b:free": {"params": 30, "ctx": 4096, "provider": "openrouter"},
-    "openrouter/openai/gpt-oss-120b:free": {"params": 120, "ctx": 131072, "provider": "openrouter"},
-    "openrouter/openai/gpt-oss-20b:free": {"params": 20, "ctx": 131072, "provider": "openrouter"},
-    "openrouter/z-ai/glm-4.5-air:free": {"params": 14, "ctx": 131072, "provider": "openrouter"},
-
-    # -- NVIDIA NIM Models (tested working 2025-06) --
-    "nvidia/meta/llama-3.3-70b-instruct": {"params": 70, "ctx": 128000, "provider": "nvidia"},
-    "nvidia/meta/llama-3.1-8b-instruct": {"params": 8, "ctx": 128000, "provider": "nvidia"},
-    "nvidia/mistralai/mistral-large-3-675b-instruct-2512": {"params": 675, "ctx": 128000, "provider": "nvidia"},
-    "nvidia/mistralai/mistral-small-4-119b-2603": {"params": 119, "ctx": 128000, "provider": "nvidia"},
-    "nvidia/mistralai/ministral-14b-instruct-2512": {"params": 14, "ctx": 128000, "provider": "nvidia"},
-    "nvidia/nvidia/llama-3.3-nemotron-super-49b-v1": {"params": 49, "ctx": 4096, "provider": "nvidia"},
-    "nvidia/nvidia/llama-3.3-nemotron-super-49b-v1.5": {"params": 49, "ctx": 4096, "provider": "nvidia"},
-    "nvidia/nvidia/nemotron-3-super-120b-a12b": {"params": 120, "ctx": 4096, "provider": "nvidia"},
-    "nvidia/openai/gpt-oss-120b": {"params": 120, "ctx": 131072, "provider": "nvidia"},
-    "nvidia/openai/gpt-oss-20b": {"params": 20, "ctx": 131072, "provider": "nvidia"},
-    "nvidia/qwen/qwen3-next-80b-a3b-instruct": {"params": 80, "ctx": 131072, "provider": "nvidia"},
-    "nvidia/qwen/qwen3.5-122b-a10b": {"params": 122, "ctx": 131072, "provider": "nvidia"},
-    "nvidia/moonshotai/kimi-k2.6": {"params": 200, "ctx": 131072, "provider": "nvidia"},
-    "nvidia/nvidia/nvidia-nemotron-nano-9b-v2": {"params": 9, "ctx": 4096, "provider": "nvidia"},
-
-    # -- Groq Models (current, not decommissioned) --
-    "groq/llama-3.3-70b-versatile": {"params": 70, "ctx": 128000, "provider": "groq"},
-    "groq/llama-3.1-8b-instant": {"params": 8, "ctx": 131072, "provider": "groq"},
-
-    # -- Cerebras Models --
-    "cerebras/llama-3.3-70b": {"params": 70, "ctx": 131072, "provider": "cerebras"},
-    "cerebras/llama3.1-8b": {"params": 8, "ctx": 131072, "provider": "cerebras"},
-
-    # -- DeepInfra Models --
-    "deepinfra/meta-llama/Meta-Llama-3.1-405B-Instruct": {"params": 405, "ctx": 131072, "provider": "deepinfra"},
-    "deepinfra/meta-llama/Meta-Llama-3.1-70B-Instruct": {"params": 70, "ctx": 131072, "provider": "deepinfra"},
-    "deepinfra/Qwen/Qwen2.5-72B-Instruct": {"params": 72, "ctx": 131072, "provider": "deepinfra"},
-    "deepinfra/deepseek-ai/DeepSeek-V3": {"params": 671, "ctx": 65536, "provider": "deepinfra"},
-    "deepinfra/deepseek-ai/DeepSeek-R1": {"params": 671, "ctx": 65536, "provider": "deepinfra"},
-
-    # -- HuggingFace Models --
-    "huggingface/meta-llama/Llama-3.1-405B-Instruct": {"params": 405, "ctx": 131072, "provider": "huggingface"},
-    "huggingface/meta-llama/Llama-3.1-70B-Instruct": {"params": 70, "ctx": 131072, "provider": "huggingface"},
-    "huggingface/deepseek-ai/DeepSeek-V3": {"params": 671, "ctx": 65536, "provider": "huggingface"},
-
-    # -- Together Models --
-    "together/meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo": {"params": 405, "ctx": 131072, "provider": "together"},
-    "together/meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo": {"params": 70, "ctx": 131072, "provider": "together"},
-
-    # -- Mistral La Plateforme --
-    "mistral/mistral-large-latest": {"params": 123, "ctx": 128000, "provider": "mistral"},
-    "mistral/mistral-medium-latest": {"params": 35, "ctx": 128000, "provider": "mistral"},
-    "mistral/mistral-small-latest": {"params": 22, "ctx": 128000, "provider": "mistral"},
-    "mistral/open-mistral-nemo": {"params": 12, "ctx": 128000, "provider": "mistral"},
-    "mistral/codestral-latest": {"params": 22, "ctx": 256000, "provider": "mistral"},
-
-    # -- Codestral (separate endpoint) --
-    "codestral/codestral-latest": {"params": 22, "ctx": 256000, "provider": "codestral"},
-
-    # -- Cohere --
-    "cohere/command-a-03-2025": {"params": 111, "ctx": 288000, "provider": "cohere"},
-    "cohere/command-a-plus-05-2026": {"params": 111, "ctx": 128000, "provider": "cohere"},
-    "cohere/command-a-reasoning-08-2025": {"params": 111, "ctx": 128000, "provider": "cohere"},
-    "cohere/command-a-translate-08-2025": {"params": 111, "ctx": 8992, "provider": "cohere"},
-    "cohere/command-a-vision-07-2025": {"params": 111, "ctx": 128000, "provider": "cohere"},
-    "cohere/command-r-plus-08-2024": {"params": 104, "ctx": 128000, "provider": "cohere"},
-    "cohere/command-r-08-2024": {"params": 52, "ctx": 128000, "provider": "cohere"},
-    "cohere/c4ai-aya-expanse-32b": {"params": 32, "ctx": 128000, "provider": "cohere"},
-
-    # -- SambaNova Cloud --
-    "sambanova/DeepSeek-V3.1": {"params": 671, "ctx": 65536, "provider": "sambanova"},
-    "sambanova/DeepSeek-V3.2": {"params": 671, "ctx": 65536, "provider": "sambanova"},
+    # -- NVIDIA NIM (nvidia) -- verified free prototype endpoints (2026-11) --
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+        "params": 550,
+        "ctx": 262144,
+        "provider": "nvidia",
+    },
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+        "params": 120,
+        "ctx": 128000,
+        "provider": "nvidia",
+    },
+    "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+        "params": 30,
+        "ctx": 128000,
+        "provider": "nvidia",
+    },
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+        "params": 30,
+        "ctx": 128000,
+        "provider": "nvidia",
+    },
+    "nvidia/mistralai/mistral-large-4-1t-a52b": {
+        "params": 1000,
+        "ctx": 1000000,
+        "provider": "nvidia",
+    },
+    "nvidia/moonshotai/kimi-k3.1-pro": {
+        "params": 2800,
+        "ctx": 1000000,
+        "provider": "nvidia",
+    },
+    "nvidia/minimaxai/minimax-m3.1-flash": {
+        "params": 428,
+        "ctx": 1000000,
+        "provider": "nvidia",
+    },
+    "nvidia/stepfun-ai/step-5-preview": {
+        "params": 1000,
+        "ctx": 128000,
+        "provider": "nvidia",
+    },
+    "nvidia/z-ai/glm-5.3-flash": {"params": 750, "ctx": 1000000, "provider": "nvidia"},
+    "nvidia/google/gemma-3-12b-it": {"params": 12, "ctx": 128000, "provider": "nvidia"},
+    # -- OpenRouter :free tier (verified 2026-11) --
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+        "params": 550,
+        "ctx": 262144,
+        "provider": "openrouter",
+    },
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+        "params": 120,
+        "ctx": 128000,
+        "provider": "openrouter",
+    },
+    "openrouter/nvidia/nemotron-3.5-lightning:free": {
+        "params": 30,
+        "ctx": 128000,
+        "provider": "openrouter",
+    },
+    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+        "params": 30,
+        "ctx": 128000,
+        "provider": "openrouter",
+    },
+    "openrouter/google/gemma-4-31b-it:free": {
+        "params": 31,
+        "ctx": 262144,
+        "provider": "openrouter",
+    },
+    "openrouter/google/gemma-4-26b-a4b-it:free": {
+        "params": 26,
+        "ctx": 262144,
+        "provider": "openrouter",
+    },
+    "openrouter/nousresearch/hermes-4-405b": {
+        "params": 405,
+        "ctx": 131072,
+        "provider": "openrouter",
+    },
+    "openrouter/reflection/beam-1.0-501b-a23b": {
+        "params": 501,
+        "ctx": 131072,
+        "provider": "openrouter",
+    },
+    "openrouter/qwen/qwen3.5-397b-a17b": {
+        "params": 397,
+        "ctx": 262144,
+        "provider": "openrouter",
+    },
+    "openrouter/openai/gpt-oss-120b": {
+        "params": 120,
+        "ctx": 131072,
+        "provider": "openrouter",
+    },
+    # -- DashScope (Alibaba Qwen) --
+    "dashscope/qwen3.5-397b-a17b": {
+        "params": 397,
+        "ctx": 262144,
+        "provider": "dashscope",
+    },
+    "dashscope/qwen3.5-122b-a10b": {
+        "params": 122,
+        "ctx": 262144,
+        "provider": "dashscope",
+    },
+    "dashscope/qwen3.8-2.4t-a95b": {
+        "params": 95,
+        "ctx": 262144,
+        "provider": "dashscope",
+    },
+    # -- Zhipu AI (GLM) --
+    "zhipu/glm-5.4": {"params": 750, "ctx": 1000000, "provider": "zhipu"},
+    "zhipu/glm-5.3": {"params": 750, "ctx": 1000000, "provider": "zhipu"},
+    "zhipu/glm-5.2": {"params": 750, "ctx": 1000000, "provider": "zhipu"},
+    # -- DeepSeek platform --
+    "deepseek/deepseek-v4-pro": {
+        "params": 1600,
+        "ctx": 1000000,
+        "provider": "deepseek",
+    },
+    "deepseek/deepseek-flash": {"params": 284, "ctx": 1000000, "provider": "deepseek"},
+    # -- Arcee (resells deepseek/kimi/glm) --
+    "arcee/deepseek/deepseek-v4.1-flash": {
+        "params": 284,
+        "ctx": 1000000,
+        "provider": "arcee",
+    },
+    "arcee/moonshotai/kimi-k3.1-pro": {
+        "params": 2800,
+        "ctx": 1000000,
+        "provider": "arcee",
+    },
+    "arcee/moonshotai/kimi-k3": {"params": 2800, "ctx": 1000000, "provider": "arcee"},
+    "arcee/zai-org/glm-5.3": {"params": 750, "ctx": 1000000, "provider": "arcee"},
+    # -- SambaNova --
+    "sambanova/GLM-5.3": {"params": 750, "ctx": 1000000, "provider": "sambanova"},
+    "sambanova/MiniMax-M3.1-Flash": {
+        "params": 428,
+        "ctx": 1000000,
+        "provider": "sambanova",
+    },
     "sambanova/gpt-oss-120b": {"params": 120, "ctx": 131072, "provider": "sambanova"},
-    "sambanova/Llama-4-Maverick-17B-128E-Instruct": {"params": 400, "ctx": 1048576, "provider": "sambanova"},
-    "sambanova/Meta-Llama-3.3-70B-Instruct": {"params": 70, "ctx": 128000, "provider": "sambanova"},
-    "sambanova/MiniMax-M2.7": {"params": 456, "ctx": 65536, "provider": "sambanova"},
-    "sambanova/gemma-3-12b-it": {"params": 12, "ctx": 128000, "provider": "sambanova"},
-    "sambanova/gemma-4-31B-it": {"params": 31, "ctx": 128000, "provider": "sambanova"},
-
-    # -- Cloudflare Workers AI --
-    "cloudflare/@cf/openai/gpt-oss-120b": {"params": 120, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/nvidia/nemotron-3-120b-a12b": {"params": 120, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/moonshotai/kimi-k2.5": {"params": 200, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/moonshotai/kimi-k2.6": {"params": 200, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast": {"params": 70, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/qwen/qwen3-30b-a3b-fp8": {"params": 30, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/qwen/qwq-32b": {"params": 32, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/deepseek-ai/deepseek-r1-distill-qwen-32b": {"params": 32, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/mistralai/mistral-small-3.1-24b-instruct": {"params": 24, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/meta/llama-4-scout-17b-16e-instruct": {"params": 109, "ctx": 4096, "provider": "cloudflare"},
-    "cloudflare/@cf/google/gemma-4-26b-a4b-it": {"params": 26, "ctx": 4096, "provider": "cloudflare"},
-
-    # -- OpenCode Zen (free, no key needed) --
-    "opencode_zen/big-pickle": {"params": 120, "ctx": 4096, "provider": "opencode_zen"},
-    "opencode_zen/nemotron-3-super-free": {"params": 120, "ctx": 4096, "provider": "opencode_zen"},
-    "opencode_zen/deepseek-v4-flash-free": {"params": 671, "ctx": 65536, "provider": "opencode_zen"},
-    "opencode_zen/mimo-v2.5-free": {"params": 200, "ctx": 4096, "provider": "opencode_zen"},
-    "opencode_zen/qwen3.6-plus-free": {"params": 200, "ctx": 4096, "provider": "opencode_zen"},
-    "opencode_zen/minimax-m2.5-free": {"params": 456, "ctx": 65536, "provider": "opencode_zen"},
-
-    # -- Ollama / LM Studio (local) --
-    "ollama/llama3.3:70b": {"params": 70, "ctx": 128000, "provider": "ollama"},
-    "ollama/deepseek-r1:671b": {"params": 671, "ctx": 65536, "provider": "ollama"},
-    "ollama/qwen2.5:72b": {"params": 72, "ctx": 131072, "provider": "ollama"},
-
-    # -- Gemini (Google AI Studio) --
-    "gemini/gemini-2.5-pro": {"params": 250, "ctx": 2000000, "provider": "gemini"},
-    "gemini/gemini-2.5-flash": {"params": 20, "ctx": 1000000, "provider": "gemini"},
-    "gemini/gemini-2.0-flash": {"params": 15, "ctx": 1000000, "provider": "gemini"},
-    "gemini/gemini-1.5-pro": {"params": 200, "ctx": 2000000, "provider": "gemini"},
-    "gemini/gemini-1.5-flash": {"params": 15, "ctx": 1000000, "provider": "gemini"},
+    "sambanova/gemma-4-31B-it": {"params": 31, "ctx": 262144, "provider": "sambanova"},
+    # -- Cerebras --
+    "cerebras/gpt-oss-120b": {"params": 120, "ctx": 131072, "provider": "cerebras"},
+    "cerebras/qwen-3.8-27b": {"params": 27, "ctx": 131072, "provider": "cerebras"},
+    # -- Hyperbolic --
+    "hyperbolic/Qwen/Qwen3-Coder-480B-A35B-Instruct": {
+        "params": 480,
+        "ctx": 131072,
+        "provider": "hyperbolic",
+    },
+    "hyperbolic/meta-llama/Llama-3.3-70B-Instruct": {
+        "params": 70,
+        "ctx": 131072,
+        "provider": "hyperbolic",
+    },
+    # -- Mistral La Plateforme --
+    "mistral/mistral-large-latest": {
+        "params": 1000,
+        "ctx": 1000000,
+        "provider": "mistral",
+    },
+    "mistral/mistral-medium-latest": {
+        "params": 1000,
+        "ctx": 1000000,
+        "provider": "mistral",
+    },
+    "mistral/mistral-small-latest": {
+        "params": 21,
+        "ctx": 128000,
+        "provider": "mistral",
+    },
+    "mistral/ministral-14b-latest": {
+        "params": 14,
+        "ctx": 128000,
+        "provider": "mistral",
+    },
+    "mistral/codestral-latest": {"params": 21, "ctx": 256000, "provider": "mistral"},
+    # -- OpenAI --
+    "openai/gpt-oss-20b": {"params": 20, "ctx": 131072, "provider": "openai"},
+    # -- Shared free-tier routes (cline/kilo/opencode/fastrouter, 2026-11) --
+    "cline/nvidia/nemotron-3-ultra-550b-a55b:free": {
+        "params": 550,
+        "ctx": 1000000,
+        "provider": "cline",
+    },
+    "kilo/nvidia/nemotron-3-ultra-550b-a55b:free": {
+        "params": 550,
+        "ctx": 1000000,
+        "provider": "kilo",
+    },
+    "kilo/reflection/beam-free": {"params": 501, "ctx": 1048576, "provider": "kilo"},
+    "kilo/particle-ai/particle-1:free": {
+        "params": 0,
+        "ctx": 1048576,
+        "provider": "kilo",
+    },
+    "kilo/baidu/ernie-5.5-flash-preview:free": {
+        "params": 0,
+        "ctx": 1024000,
+        "provider": "kilo",
+    },
+    "kilo/recursive/flint-v1.0:free": {"params": 0, "ctx": 262144, "provider": "kilo"},
+    "opencode/deepseek-v4-flash-free": {
+        "params": 284,
+        "ctx": 1000000,
+        "provider": "opencode",
+    },
+    "opencode/nemotron-3-ultra-free": {
+        "params": 550,
+        "ctx": 1000000,
+        "provider": "opencode",
+    },
+    "opencode/muse-spark-1.3-contributor-free": {
+        "params": 0,
+        "ctx": 1048576,
+        "provider": "opencode",
+    },
+    "opencode/muse-spark-1.2-contributor-free": {
+        "params": 0,
+        "ctx": 1048576,
+        "provider": "opencode",
+    },
+    "opencode/mimo-v2.5-free": {"params": 0, "ctx": 200000, "provider": "opencode"},
+    "opencode/nemotron-3.5-lightning-free": {
+        "params": 30,
+        "ctx": 262144,
+        "provider": "opencode",
+    },
+    "opencode/ling-3.0-flash-fin-free": {
+        "params": 0,
+        "ctx": 262144,
+        "provider": "opencode",
+    },
+    "fastrouter/openai/gpt-oss-120b:free": {
+        "params": 120,
+        "ctx": 131072,
+        "provider": "fastrouter",
+    },
+    "fastrouter/openai/gpt-oss-20b:free": {
+        "params": 20,
+        "ctx": 131072,
+        "provider": "fastrouter",
+    },
+    "fastrouter/nvidia/nemotron-3-super:free": {
+        "params": 120,
+        "ctx": 262144,
+        "provider": "fastrouter",
+    },
+    "fastrouter/nvidia/nemotron-3-nano-30b:free": {
+        "params": 30,
+        "ctx": 1048576,
+        "provider": "fastrouter",
+    },
+    "fastrouter/sarvam/sarvam-105b:free": {
+        "params": 105,
+        "ctx": 131072,
+        "provider": "fastrouter",
+    },
+    "fastrouter/google/gemma4-26b:free": {
+        "params": 26,
+        "ctx": 262144,
+        "provider": "fastrouter",
+    },
 }
 
 
 def estimate_unknown_model(model_id: str) -> dict | None:
     """Fuzzy fallback estimator for unknown frontier models to calculate score."""
     lower = model_id.lower()
+    # Nemotron 3 family
+    if "nemotron" in lower:
+        if "ultra" in lower or "550b" in lower:
+            return {"params": 550, "ctx": 262144, "provider": "nvidia"}
+        if "super" in lower or "120b" in lower:
+            return {"params": 120, "ctx": 128000, "provider": "nvidia"}
+        if "nano" in lower:
+            return {"params": 30, "ctx": 128000, "provider": "nvidia"}
+        return {"params": 120, "ctx": 128000, "provider": "nvidia"}
     # DeepSeek
     if "deepseek" in lower:
-        if "reasoner" in lower or "v3" in lower or "v4" in lower or "chat" in lower:
-            return {"params": 671, "ctx": 64000, "provider": ""}
+        if "v4-pro" in lower or "v4.1" in lower:
+            return {"params": 1600, "ctx": 1000000, "provider": ""}
+        if "v4" in lower or "flash" in lower:
+            return {"params": 284, "ctx": 1000000, "provider": ""}
+        if "reasoner" in lower or "v3" in lower or "chat" in lower:
+            return {"params": 671, "ctx": 65536, "provider": ""}
         if "r1-distill-qwen-32" in lower or "distill-qwen-32" in lower:
             return {"params": 32, "ctx": 32000, "provider": ""}
         if "r1-distill-llama-70" in lower or "distill-llama-70" in lower:
             return {"params": 70, "ctx": 64000, "provider": ""}
+    # GLM / Zhipu
+    if (
+        "glm-5" in lower
+        or "glm-4.5" in lower
+        or "glm-4.6" in lower
+        or "glm-4.7" in lower
+    ):
+        return {"params": 750, "ctx": 1000000, "provider": "zhipu"}
+    # Kimi / Moonshot
+    if "kimi" in lower:
+        if "k3" in lower:
+            return {"params": 2800, "ctx": 1000000, "provider": "moonshot"}
+        return {"params": 1000, "ctx": 128000, "provider": "moonshot"}
+    # MiniMax
+    if "minimax" in lower:
+        return {"params": 428, "ctx": 1000000, "provider": "minimax"}
+    # Mistral large/medium (MoE)
+    if "mistral-large" in lower or "mistral-medium" in lower:
+        return {"params": 1000, "ctx": 1000000, "provider": "mistral"}
     # Gemini
     if "gemini" in lower:
         if "pro" in lower:
             return {"params": 200, "ctx": 2000000, "provider": "gemini"}
         if "flash" in lower or "lite" in lower:
             return {"params": 20, "ctx": 1000000, "provider": "gemini"}
+    # Gemma 4
+    if "gemma-4" in lower:
+        return {"params": 31, "ctx": 262144, "provider": ""}
     # Claude
     if "claude" in lower:
         if "opus" in lower:
@@ -160,15 +342,29 @@ def estimate_unknown_model(model_id: str) -> dict | None:
         if "haiku" in lower:
             return {"params": 15, "ctx": 200000, "provider": "anthropic"}
     # GPT / o-series
-    if "gpt" in lower or "o1" in lower or "o3" in lower or "o4" in lower or "o-" in lower:
+    if (
+        "gpt" in lower
+        or "o1" in lower
+        or "o3" in lower
+        or "o4" in lower
+        or "o-" in lower
+    ):
         if "mini" in lower:
             return {"params": 8, "ctx": 128000, "provider": "openai"}
         if "gpt-4o" in lower or "gpt-4-turbo" in lower:
             return {"params": 175, "ctx": 128000, "provider": "openai"}
+        if "oss-120" in lower:
+            return {"params": 120, "ctx": 131072, "provider": "openai"}
         if "o1" in lower:
             return {"params": 200, "ctx": 200000, "provider": "openai"}
     # Qwen Max/Plus/Turbo
     if "qwen" in lower:
+        if "397b" in lower or "3.5-397" in lower:
+            return {"params": 397, "ctx": 262144, "provider": ""}
+        if "122b" in lower or "3.5-122" in lower:
+            return {"params": 122, "ctx": 262144, "provider": ""}
+        if "coder-480" in lower:
+            return {"params": 480, "ctx": 131072, "provider": ""}
         if "max" in lower:
             return {"params": 300, "ctx": 32000, "provider": ""}
         if "plus" in lower:
@@ -189,14 +385,62 @@ def lookup(freellm_model: str) -> dict | None:
         return KNOWN_MODELS[freellm_model]
 
     # Try stripping provider prefixes
-    for prefix in ("openrouter/", "nvidia_nim/", "github/", "groq/",
-                   "together/", "deepinfra/", "cerebras/", "huggingface/",
-                   "ollama/", "openai/", "lm_studio/", "gemini/",
-                   "mistral/", "codestral/", "cohere/", "sambanova/",
-                   "fireworks/", "hyperbolic/", "nebius/", "cloudflare/",
-                   "opencode_zen/"):
+    for prefix in (
+        "openrouter/",
+        "nvidia_nim/",
+        "github/",
+        "groq/",
+        "together/",
+        "deepinfra/",
+        "cerebras/",
+        "huggingface/",
+        "ollama/",
+        "openai/",
+        "lm_studio/",
+        "gemini/",
+        "mistral/",
+        "codestral/",
+        "cohere/",
+        "sambanova/",
+        "fireworks/",
+        "hyperbolic/",
+        "nebius/",
+        "cloudflare/",
+        "opencode_zen/",
+        "nvidia/",
+        "siliconflow/",
+        "novita/",
+        "deepseek/",
+        "ai21/",
+        "replicate/",
+        "dashscope/",
+        "minimax/",
+        "moonshot/",
+        "stepfun/",
+        "zhipu/",
+        "internlm/",
+        "arcee/",
+        "perplexity/",
+        "xai/",
+        "hunyuan/",
+        "cline/",
+        "kilo/",
+        "fastrouter/",
+        "ollama-cloud/",
+        "opencode/",
+        "opencode-go/",
+        "llm7/",
+        "qoder/",
+        "zenmux/",
+        "crofai/",
+        "routeway/",
+        "tokenrouter/",
+        "anyapi/",
+        "bai/",
+        "openmodel/",
+    ):
         if freellm_model.startswith(prefix):
-            stripped = freellm_model[len(prefix):]
+            stripped = freellm_model[len(prefix) :]
             if stripped in KNOWN_MODELS:
                 return KNOWN_MODELS[stripped]
             # Try the reverse: the stripped name might match a key that uses

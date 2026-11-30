@@ -1,15 +1,31 @@
 {
   "version": "v3",
-  "timestamp": 1781537011366,
-  "ruleHash": "65548c118354c26b",
+  "timestamp": 1795788772390,
+  "ruleHash": "dddd6cfb499e0c1b",
   "queries": [
+    {
+      "id": "aws-public-access-policy",
+      "name": "AWS Public Access Policy",
+      "severity": "error",
+      "language": "python",
+      "message": "AWS policy grants public access — security-sensitive",
+      "query": "[(dictionary) (string)] @POLICY",
+      "metavars": [
+        "POLICY"
+      ],
+      "post_filter": "aws_policy_public",
+      "defect_class": "permissions",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\aws-public-access-policy.yml"
+    },
     {
       "id": "bare-except",
       "name": "Bare Except Clause",
       "severity": "warning",
       "language": "python",
       "message": "Bare 'except:' clause — catches SystemExit, KeyboardInterrupt",
-      "query": "  (except_clause\n    \"except\") @CLAUSE",
+      "query": "(except_clause\n  \"except\") @CLAUSE",
       "metavars": [
         "CLAUSE"
       ],
@@ -20,12 +36,31 @@
       "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\bare-except.yml"
     },
     {
+      "id": "endpoint-204-with-body",
+      "name": "Endpoint Returning 204 with Body",
+      "severity": "warning",
+      "language": "python",
+      "message": "Endpoint with status_code=204 should not return a value",
+      "query": "(decorated_definition\n  (decorator\n    (call\n      arguments: (argument_list\n        (keyword_argument\n          name: (identifier) @NAME\n          value: (integer) @VAL))))\n  (function_definition) @FUNC) @DEC",
+      "metavars": [
+        "NAME",
+        "VAL",
+        "FUNC",
+        "DEC"
+      ],
+      "post_filter": "status_204_with_value_return",
+      "defect_class": "convention",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\endpoint-204-with-body.yml"
+    },
+    {
       "id": "eval-exec",
       "name": "Eval/Exec Usage",
       "severity": "warning",
       "language": "python",
       "message": "{{FUNC}}() detected — security risk, code injection vulnerability",
-      "query": "  (call\n    function: (identifier) @FUNC\n    (#match? @FUNC \"^(eval|exec)$\")\n    arguments: (argument_list) @ARGS)",
+      "query": "(call\n  function: (identifier) @FUNC\n  (#match? @FUNC \"^(eval|exec)$\")\n  arguments: (argument_list) @ARGS)",
       "metavars": [
         "FUNC",
         "ARGS"
@@ -41,7 +76,7 @@
       "severity": "error",
       "language": "python",
       "message": "__exit__ should accept type, value, and traceback arguments",
-      "query": "  (function_definition\n    name: (identifier) @NAME (#eq? @NAME \"__exit__\")\n    parameters: (parameters\n      (_) @SELF\n      . (_) @PARAM1?\n      . (_) @PARAM2?\n      . (_) @PARAM3?))",
+      "query": "(function_definition\n  name: (identifier) @NAME (#eq? @NAME \"__exit__\")\n  parameters: (parameters\n    (_) @SELF\n    . (_) @PARAM1?\n    . (_) @PARAM2?\n    . (_) @PARAM3?))",
       "metavars": [
         "NAME",
         "SELF",
@@ -61,7 +96,7 @@
       "severity": "warning",
       "language": "python",
       "message": "'in' operator used on object that may not support containment",
-      "query": "  (comparison_operator\n    (identifier) @OBJ\n    \"in\"\n    (identifier) @TARGET)\n  (comparison_operator\n    (identifier) @OBJ\n    \"not\"\n    \"in\"\n    (identifier) @TARGET)",
+      "query": "(comparison_operator\n  (identifier) @OBJ\n  \"in\"\n  (identifier) @TARGET)\n(comparison_operator\n  (identifier) @OBJ\n  \"not\"\n  \"in\"\n  (identifier) @TARGET)",
       "metavars": [
         "OBJ",
         "TARGET"
@@ -78,7 +113,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Using 'is' with literal — use '==' for value comparison",
-      "query": "  (comparison_operator\n    (identifier)\n    (\"is\")\n    (string) @LITERAL)\n  (comparison_operator\n    (identifier)\n    (\"is not\")\n    (string) @LITERAL)\n  (comparison_operator\n    (identifier)\n    (\"is\")\n    (integer) @LITERAL)\n  (comparison_operator\n    (identifier)\n    (\"is not\")\n    (integer) @LITERAL)",
+      "query": "(comparison_operator\n  (identifier)\n  (\"is\")\n  (string) @LITERAL)\n(comparison_operator\n  (identifier)\n  (\"is not\")\n  (string) @LITERAL)\n(comparison_operator\n  (identifier)\n  (\"is\")\n  (integer) @LITERAL)\n(comparison_operator\n  (identifier)\n  (\"is not\")\n  (integer) @LITERAL)",
       "metavars": [
         "LITERAL"
       ],
@@ -93,7 +128,7 @@
       "severity": "warning",
       "language": "python",
       "message": "__iter__ should return an iterator (object with __next__ method)",
-      "query": "  (function_definition\n    name: (identifier) @NAME (#eq? @NAME \"__iter__\")\n    body: (block\n      (return_statement) @RETURN))",
+      "query": "(function_definition\n  name: (identifier) @NAME (#eq? @NAME \"__iter__\")\n  body: (block\n    (return_statement) @RETURN))",
       "metavars": [
         "NAME",
         "RETURN"
@@ -109,7 +144,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Mutable default argument — list/dict/set as default value",
-      "query": "  (function_definition\n    (parameters\n      (default_parameter\n        (identifier) @PARAM\n        [(list) (dictionary) (set)] @MUTABLE)))",
+      "query": "(function_definition\n  (parameters\n    (default_parameter\n      (identifier) @PARAM\n      [(list) (dictionary) (set)] @MUTABLE)))",
       "metavars": [
         "PARAM",
         "MUTABLE"
@@ -125,7 +160,7 @@
       "severity": "error",
       "language": "python",
       "message": "super() calls should not be used in TorchScript methods",
-      "query": "  (function_definition\n    (decorator\n      (call\n        function: (identifier) @DEC (#match? @DEC \"^(torch\\.jit\\.script|jit\\.script)$\")))\n    body: (block\n      (call\n        function: (identifier) @FUNC (#eq? @FUNC \"super\")) @CALL))",
+      "query": "(function_definition\n  (decorator\n    (call\n      function: (identifier) @DEC (#match? @DEC \"^(torch\\.jit\\.script|jit\\.script)$\")))\n  body: (block\n    (call\n      function: (identifier) @FUNC (#eq? @FUNC \"super\")) @CALL))",
       "metavars": [
         "DEC",
         "FUNC",
@@ -142,7 +177,7 @@
       "severity": "error",
       "language": "python",
       "message": "NotImplemented should not be used in boolean contexts",
-      "query": "  (if_statement\n    condition: (identifier) @COND (#eq? @COND \"NotImplemented\"))\n  (while_statement\n    condition: (identifier) @COND (#eq? @COND \"NotImplemented\"))\n  (binary_operator\n    (identifier) @COND (#eq? @COND \"NotImplemented\")\n    (\"and\" | \"or\"))\n  (boolean_operator\n    (identifier) @COND (#eq? @COND \"NotImplemented\"))\n  (unary_operator\n    operator: (\"not\")\n    argument: (identifier) @COND (#eq? @COND \"NotImplemented\"))",
+      "query": "(if_statement\n  condition: (identifier) @COND (#eq? @COND \"NotImplemented\"))\n(while_statement\n  condition: (identifier) @COND (#eq? @COND \"NotImplemented\"))\n(binary_operator\n  (identifier) @COND (#eq? @COND \"NotImplemented\")\n  (\"and\" | \"or\"))\n(boolean_operator\n  (identifier) @COND (#eq? @COND \"NotImplemented\"))\n(unary_operator\n  operator: (\"not\")\n  argument: (identifier) @COND (#eq? @COND \"NotImplemented\"))",
       "metavars": [
         "COND"
       ],
@@ -152,12 +187,29 @@
       "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\notimplemented-boolean-context.yml"
     },
     {
+      "id": "open-invalid-mode",
+      "name": "Invalid Open Mode",
+      "severity": "error",
+      "language": "python",
+      "message": "open() called with invalid mode '{{MODE}}'",
+      "query": "(call\n  function: (identifier) @FUNC\n  arguments: (argument_list\n    (_)\n    (string) @MODE)\n  (#eq? @FUNC \"open\"))",
+      "metavars": [
+        "FUNC",
+        "MODE"
+      ],
+      "post_filter": "open_mode_invalid",
+      "defect_class": "correctness",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\open-invalid-mode.yml"
+    },
+    {
       "id": "python-assert-production",
       "name": "Assert in Production Code",
       "severity": "warning",
       "language": "python",
       "message": "assert statement stripped by Python -O flag — use explicit checks with exceptions in production code",
-      "query": "  (assert_statement) @ASSERT",
+      "query": "(assert_statement) @ASSERT",
       "metavars": [
         "ASSERT"
       ],
@@ -172,7 +224,7 @@
       "severity": "error",
       "language": "python",
       "message": "Potential command injection sink — avoid shell execution with dynamic input",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list) @ARGS\n    (#eq? @MOD \"os\")\n    (#match? @FN \"^(system|popen)$\"))\n\n  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list\n      (keyword_argument\n        name: (identifier) @KW\n        value: (true)))\n    (#eq? @MOD \"subprocess\")\n    (#match? @FN \"^(run|Popen|call|check_output|check_call)$\")\n    (#eq? @KW \"shell\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list) @ARGS\n  (#eq? @MOD \"os\")\n  (#match? @FN \"^(system|popen)$\"))\n\n(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list\n    (keyword_argument\n      name: (identifier) @KW\n      value: (true)))\n  (#eq? @MOD \"subprocess\")\n  (#match? @FN \"^(run|Popen|call|check_output|check_call)$\")\n  (#eq? @KW \"shell\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -191,7 +243,7 @@
       "severity": "warning",
       "language": "python",
       "message": "'{METHOD}' is not a Python method — likely a {LANG} idiom leaking in",
-      "query": "  (call\n    function: (attribute\n      object: (_) @OBJ\n      attribute: (identifier) @METHOD)\n    (#match? @METHOD \"^(push|forEach|indexOf|charAt|substring|hasOwnProperty|unshift|flatMap|padStart|padEnd|trimStart|trimEnd|equals|isEmpty|println|printf|getClass|hashCode|toCharArray|getBytes|compareTo|equalsIgnoreCase|startsWith|endsWith|each|collect|select|reject|detect|inject|chomp|chop|gsub|upcase|downcase|present|blank|Add|Contains|ToLower|ToUpper|Trim|Substring|WriteLine|ReadLine|TryParse|forEach|includes|assign|freeze|splice|unshift|shift|flatMap)$\"))",
+      "query": "(call\n  function: (attribute\n    object: (_) @OBJ\n    attribute: (identifier) @METHOD)\n  (#match? @METHOD \"^(push|forEach|indexOf|charAt|substring|hasOwnProperty|unshift|flatMap|padStart|padEnd|trimStart|trimEnd|equals|isEmpty|println|printf|getClass|hashCode|toCharArray|getBytes|compareTo|equalsIgnoreCase|startsWith|endsWith|each|collect|select|reject|detect|inject|chomp|chop|gsub|upcase|downcase|present|blank|Add|Contains|ToLower|ToUpper|Trim|Substring|WriteLine|ReadLine|TryParse|forEach|includes|assign|freeze|splice|unshift|shift|flatMap)$\"))",
       "metavars": [
         "OBJ",
         "METHOD"
@@ -211,7 +263,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Debugger call '{{FUNC}}' — remove before committing",
-      "query": "  (call\n    function: (identifier) @FUNC\n    (#eq? @FUNC \"breakpoint\"))\n\n  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FUNC)\n    (#eq? @MOD \"pdb\")\n    (#match? @FUNC \"^(set_trace|post_mortem|pm|run|runcall)$\"))",
+      "query": "(call\n  function: (identifier) @FUNC\n  (#eq? @FUNC \"breakpoint\"))\n\n(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FUNC)\n  (#eq? @MOD \"pdb\")\n  (#match? @FUNC \"^(set_trace|post_mortem|pm|run|runcall)$\"))",
       "metavars": [
         "FUNC",
         "MOD"
@@ -227,7 +279,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Except block only contains 'pass' — handle or re-raise the exception",
-      "query": "  (try_statement\n    (except_clause\n      body: (block) @BODY))",
+      "query": "(try_statement\n  (except_clause\n    body: (block) @BODY))",
       "metavars": [
         "BODY"
       ],
@@ -243,7 +295,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Hallucinated import — '{NAME}' does not exist in '{MODULE}'",
-      "query": "  (import_from_statement\n    module_name: (dotted_name) @MODULE\n    name: (dotted_name) @NAME)",
+      "query": "(import_from_statement\n  module_name: (dotted_name) @MODULE\n  name: (dotted_name) @NAME)",
       "metavars": [
         "MODULE",
         "NAME"
@@ -264,7 +316,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Hardcoded {{VARNAME}} — use environment variables or a secrets manager",
-      "query": "  (assignment\n    left: (identifier) @VARNAME\n    right: (string) @VALUE)",
+      "query": "(assignment\n  left: (identifier) @VARNAME\n  right: (string) @VALUE)",
       "metavars": [
         "VARNAME",
         "VALUE"
@@ -281,7 +333,7 @@
       "severity": "error",
       "language": "python",
       "message": "Potential insecure deserialization sink — avoid unsafe loaders",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list (_) @DATA)\n    (#match? @MOD \"^(pickle|yaml)$\")\n    (#match? @FN \"^(load|loads|unsafe_load)$\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list (_) @DATA)\n  (#match? @MOD \"^(pickle|yaml)$\")\n  (#match? @FN \"^(load|loads|unsafe_load)$\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -299,7 +351,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Insecure randomness source detected — use secrets or os.urandom for security-sensitive values",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list) @ARGS\n    (#eq? @MOD \"random\")\n    (#match? @FN \"^(random|randint|randrange|choice|choices)$\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list) @ARGS\n  (#eq? @MOD \"random\")\n  (#match? @FN \"^(random|randint|randrange|choice|choices)$\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -316,7 +368,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Class attribute '{{VARNAME}}' is mutable — shared across all instances",
-      "query": "  (class_definition\n    body: (block\n      (expression_statement\n        (assignment\n          left: (identifier) @VARNAME\n          right: [\n            (list) @VALUE\n            (dictionary) @VALUE\n            (set) @VALUE\n          ]))))",
+      "query": "(class_definition\n  body: (block\n    (expression_statement\n      (assignment\n        left: (identifier) @VARNAME\n        right: [\n          (list) @VALUE\n          (dictionary) @VALUE\n          (set) @VALUE\n        ]))))",
       "metavars": [
         "VARNAME",
         "VALUE"
@@ -333,7 +385,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Potential path traversal sink — sanitize and constrain file paths",
-      "query": "  [\n    (call\n      function: (identifier) @FN\n      arguments: (argument_list\n        [(identifier) (binary_operator) (call)] @PATH))\n    (call\n      function: (attribute\n        object: (identifier) @MOD\n        attribute: (identifier) @FN)\n      arguments: (argument_list\n        [(identifier) (binary_operator) (call)] @PATH))\n  ]\n  (#match? @FN \"^(open|read_text|read_bytes|write_text|write_bytes|remove|unlink|rmdir)$\")",
+      "query": "[\n  (call\n    function: (identifier) @FN\n    arguments: (argument_list\n      [(identifier) (binary_operator) (call)] @PATH))\n  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list\n      [(identifier) (binary_operator) (call)] @PATH))\n]\n(#match? @FN \"^(open|read_text|read_bytes|write_text|write_bytes|remove|unlink|rmdir)$\")",
       "metavars": [
         "MOD",
         "FN",
@@ -346,29 +398,12 @@
       "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\python-path-traversal.yml"
     },
     {
-      "id": "python-print-statement",
-      "name": "Print Statement in Production",
-      "severity": "warning",
-      "language": "python",
-      "message": "print() — remove debug output before committing",
-      "query": "  (call\n    function: (identifier) @FUNC\n    (#eq? @FUNC \"print\")\n    arguments: (argument_list) @ARGS)",
-      "metavars": [
-        "FUNC",
-        "ARGS"
-      ],
-      "post_filter": "not_in_test_block",
-      "defect_class": "safety",
-      "inline_tier": "warning",
-      "has_fix": true,
-      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\python-print-statement.yml"
-    },
-    {
       "id": "python-raise-string",
       "name": "Raise String Instead of Exception",
       "severity": "warning",
       "language": "python",
       "message": "raise with string literal — Python 3 requires exception instances",
-      "query": "  (raise_statement\n    (string) @VALUE)",
+      "query": "(raise_statement\n  (string) @VALUE)",
       "metavars": [
         "VALUE"
       ],
@@ -383,7 +418,7 @@
       "severity": "warning",
       "language": "python",
       "message": "time.sleep() in test — use synchronisation primitives or polling helpers instead of fixed sleeps",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    (#eq? @MOD \"time\")\n    (#eq? @FN \"sleep\")) @CALL",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  (#eq? @MOD \"time\")\n  (#eq? @FN \"sleep\")) @CALL",
       "metavars": [
         "MOD",
         "FN",
@@ -395,16 +430,34 @@
       "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\python-sleep-in-test.yml"
     },
     {
+      "id": "python-special-method-arity",
+      "name": "Special Method Wrong Arity",
+      "severity": "error",
+      "language": "python",
+      "message": "Special method {{NAME}} has wrong arity — Python protocol expects {{EXPECTED}}",
+      "query": "(function_definition\n  name: (identifier) @NAME\n  parameters: (parameters) @PARAMS)\n(#match? @NAME \"^__(init|new|del|repr|str|hash|bool|len|eq|lt|le|gt|ge|ne)__$\")",
+      "metavars": [
+        "NAME",
+        "PARAMS"
+      ],
+      "post_filter": "special_method_arity",
+      "defect_class": "correctness",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\python-special-method-arity.yml"
+    },
+    {
       "id": "python-sql-injection",
       "name": "SQL Injection Risk",
       "severity": "error",
       "language": "python",
       "message": "Potential SQL injection sink — use parameterized queries",
-      "query": "  (call\n    function: (attribute\n      object: (_) @OBJ\n      attribute: (identifier) @FN)\n    arguments: (argument_list\n      [(binary_operator) (identifier) (call)] @SQL\n      (_)*))",
+      "query": "(call\n  function: (attribute\n    object: (_) @OBJ\n    attribute: (identifier) @FN)\n  arguments: (argument_list\n    [(binary_operator) (identifier) (call)] @SQL\n    (_)*) @ARGS)",
       "metavars": [
         "OBJ",
         "FN",
-        "SQL"
+        "SQL",
+        "ARGS"
       ],
       "post_filter": "py_sql_injection_sink",
       "defect_class": "injection",
@@ -418,7 +471,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Potential SSRF sink — validate/allowlist outbound URLs",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list\n      [(identifier) (subscript) (call)] @URL)\n    (#eq? @MOD \"requests\")\n    (#match? @FN \"^(get|post|put|patch|delete|request|head|options)$\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list\n    [(identifier) (subscript) (call)] @URL)\n  (#eq? @MOD \"requests\")\n  (#match? @FN \"^(get|post|put|patch|delete|request|head|options)$\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -436,7 +489,7 @@
       "severity": "warning",
       "language": "python",
       "message": "subprocess called with shell=True — command injection risk if any argument is user-controlled",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list\n      (keyword_argument\n        name: (identifier) @KW\n        value: (true) @VAL))\n    (#eq? @MOD \"subprocess\")\n    (#match? @FN \"^(run|Popen|call|check_output|check_call)$\")\n    (#eq? @KW \"shell\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list\n    (keyword_argument\n      name: (identifier) @KW\n      value: (true) @VAL))\n  (#eq? @MOD \"subprocess\")\n  (#match? @FN \"^(run|Popen|call|check_output|check_call)$\")\n  (#eq? @KW \"shell\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -453,12 +506,13 @@
       "severity": "warning",
       "language": "python",
       "message": "Thread creation detected — ensure shared state mutations are synchronized",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list) @ARGS)\n  (#eq? @MOD \"threading\")\n  (#eq? @FN \"Thread\")",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list) @ARGS)\n(#eq? @MOD \"threading\")\n(#eq? @FN \"Thread\")",
       "metavars": [
         "MOD",
         "FN",
         "ARGS"
       ],
+      "post_filter": "eq_mod_fn",
       "defect_class": "async-misuse",
       "inline_tier": "warning",
       "has_fix": false,
@@ -469,13 +523,14 @@
       "name": "Unsafe Dynamic Regex",
       "severity": "warning",
       "language": "python",
-      "message": "re.{{FUNC}}() with variable pattern — ReDoS risk if pattern is user-controlled",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FUNC)\n    arguments: (argument_list\n      (identifier) @PATTERN)\n    (#eq? @MOD \"re\")\n    (#match? @FUNC \"^(compile|match|search|fullmatch|findall|finditer|sub|subn|split)$\"))",
+      "message": "re.{{FUNC}}() with dynamic pattern — ReDoS risk if pattern is user-controlled",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FUNC)\n  arguments: (argument_list) @ARGS)\n(#eq? @MOD \"re\")\n(#match? @FUNC \"^(compile|match|search|fullmatch|findall|finditer|sub|subn|split)$\")",
       "metavars": [
         "MOD",
         "FUNC",
-        "PATTERN"
+        "ARGS"
       ],
+      "post_filter": "regex_first_arg_identifier",
       "defect_class": "injection",
       "inline_tier": "blocking",
       "has_fix": false,
@@ -487,7 +542,7 @@
       "severity": "error",
       "language": "python",
       "message": "Weak hash primitive detected (MD5/SHA1) — use SHA-256+ for security-sensitive contexts",
-      "query": "  (call\n    function: (attribute\n      object: (identifier) @MOD\n      attribute: (identifier) @FN)\n    arguments: (argument_list) @ARGS\n    (#eq? @MOD \"hashlib\")\n    (#match? @FN \"^(md5|sha1)$\"))",
+      "query": "(call\n  function: (attribute\n    object: (identifier) @MOD\n    attribute: (identifier) @FN)\n  arguments: (argument_list) @ARGS\n  (#eq? @MOD \"hashlib\")\n  (#match? @FN \"^(md5|sha1)$\"))",
       "metavars": [
         "MOD",
         "FN",
@@ -504,7 +559,7 @@
       "severity": "error",
       "language": "python",
       "message": "'return' with a value should not be used in a generator function",
-      "query": "  (function_definition\n    body: (block\n      (return_statement\n        (_) @RETURN_VAL) @RETURN)) @FUNCTION",
+      "query": "(function_definition\n  body: (block\n    (return_statement\n      (_) @RETURN_VAL) @RETURN)) @FUNCTION",
       "metavars": [
         "FUNCTION",
         "RETURN",
@@ -522,7 +577,7 @@
       "severity": "error",
       "language": "python",
       "message": "__init__ should not return a value — it must always return None",
-      "query": "  (function_definition\n    name: (identifier) @NAME (#eq? @NAME \"__init__\")\n    body: (block\n      (return_statement\n        (_) @RETURN_VAL) @RETURN))",
+      "query": "(function_definition\n  name: (identifier) @NAME (#eq? @NAME \"__init__\")\n  body: (block\n    (return_statement\n      (_) @RETURN_VAL) @RETURN))",
       "metavars": [
         "NAME",
         "RETURN",
@@ -540,7 +595,7 @@
       "severity": "error",
       "language": "python",
       "message": "send_file should specify 'mimetype' or 'download_name' when used with file-like objects",
-      "query": "  (call\n    function: (identifier) @FUNC (#eq? @FUNC \"send_file\")\n    arguments: (argument_list\n      (_) @FIRST_ARG\n      (keyword_argument)? @KW))",
+      "query": "(call\n  function: (identifier) @FUNC (#eq? @FUNC \"send_file\")\n  arguments: (argument_list\n    (_) @FIRST_ARG\n    (keyword_argument)? @KW))",
       "metavars": [
         "FUNC",
         "FIRST_ARG",
@@ -553,12 +608,48 @@
       "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\send-file-mimetype.yml"
     },
     {
+      "id": "slots-assignment-mismatch",
+      "name": "Slotted Class Attribute Assignment",
+      "severity": "warning",
+      "language": "python",
+      "message": "Attribute '{{name}}' assigned in class with __slots__ but not declared",
+      "query": "(function_definition\n  body: (block\n    (expression_statement\n      (assignment\n        left: (attribute\n          object: (identifier) @SELF\n          attribute: (identifier) @ATTR)\n        right: (_) @VAL)))) @METHOD",
+      "metavars": [
+        "SELF",
+        "ATTR",
+        "VAL",
+        "METHOD"
+      ],
+      "post_filter": "slots_attribute_mismatch",
+      "defect_class": "convention",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\slots-assignment-mismatch.yml"
+    },
+    {
+      "id": "string-format-arity-mismatch",
+      "name": "String Format Argument Count Mismatch",
+      "severity": "error",
+      "language": "python",
+      "message": "String format has wrong number of arguments — RuntimeError at format time",
+      "query": "(binary_operator\n  left: (string) @FORMAT\n  operator: \"%\"\n  right: [(tuple) (dictionary)] @ARGS)",
+      "metavars": [
+        "FORMAT",
+        "ARGS"
+      ],
+      "post_filter": "format_arity_mismatch",
+      "defect_class": "correctness",
+      "inline_tier": "blocking",
+      "has_fix": false,
+      "filePath": "C:\\Users\\hyper\\.pi\\agent\\npm\\node_modules\\pi-lens\\rules\\tree-sitter-queries\\python\\string-format-arity-mismatch.yml"
+    },
+    {
       "id": "unreachable-except",
       "name": "Unreachable Except Clause",
       "severity": "warning",
       "language": "python",
       "message": "Unreachable except clause — earlier except catches all",
-      "query": "  (try_statement\n    (except_clause\n      \"except\") @GENERAL\n    (except_clause\n      \"except\"\n      (identifier) @SPECIFIC))",
+      "query": "(try_statement\n  (except_clause\n    \"except\") @GENERAL\n  (except_clause\n    \"except\"\n    (identifier) @SPECIFIC))",
       "metavars": [
         "GENERAL",
         "SPECIFIC"
@@ -574,7 +665,7 @@
       "severity": "warning",
       "language": "python",
       "message": "Wildcard import — pollutes namespace, hard to track origin",
-      "query": "  (import_from_statement\n    module_name: (dotted_name) @MODULE\n    (wildcard_import) @WILDCARD)",
+      "query": "(import_from_statement\n  module_name: (dotted_name) @MODULE\n  (wildcard_import) @WILDCARD)",
       "metavars": [
         "MODULE",
         "WILDCARD"
@@ -590,7 +681,7 @@
       "severity": "error",
       "language": "python",
       "message": "{{STATEMENT}} used outside function — syntax error",
-      "query": "  (module\n    (expression_statement\n      (yield) @STATEMENT))\n  (module\n    (expression_statement\n      (yield_expression) @STATEMENT))\n  (module\n    (return_statement) @STATEMENT)",
+      "query": "(module\n  (expression_statement\n    (yield) @STATEMENT))\n(module\n  (expression_statement\n    (yield_expression) @STATEMENT))\n(module\n  (return_statement) @STATEMENT)",
       "metavars": [
         "STATEMENT"
       ],
