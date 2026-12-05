@@ -20,3 +20,7 @@ freellm-config-local.yaml
 # pi-lens generated caches
 .pi-lens/cache/
 **/.pi-lens/cache/
+
+# Dependencies (never track)
+node_modules/
+**/node_modules/
