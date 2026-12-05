@@ -16,3 +16,7 @@ tormentnexus.db
 freellm.exe
 freellm.exe~
 freellm-config-local.yaml
+
+# pi-lens generated caches
+.pi-lens/cache/
+**/.pi-lens/cache/
