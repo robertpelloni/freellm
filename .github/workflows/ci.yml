@@ -1,0 +1,54 @@
+name: FreeLLM CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - run: go build ./...
+
+  test-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - run: go test -count=1 ./internal/ui/
+
+  # Re-pointed 2026-12-23 (file-only, needs green workflow run): proxy suite
+  # went green 2026-12-22 after the injected-Transport fix in
+  # internal/proxy/processjob.go (production no-op when Transport is nil;
+  # server_test.go untouched) — see TODO.md. Required from here on.
+  test-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - run: go test -count=1 ./internal/proxy/
+
+  fmt-informational:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      # Tree carries pre-existing gofmt drift (14+ files incl. untouched
+      # ones); informational until a healthy shell lands a fmt pass.
+      - run: gofmt -l ./cmd ./internal

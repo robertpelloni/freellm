@@ -3,6 +3,8 @@ package proxy
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/robertpelloni/freellm/internal/transform"
 )
 
 func TransformRequestBody(provider string, openaiBody []byte) ([]byte, error) {
@@ -13,6 +15,8 @@ func TransformRequestBody(provider string, openaiBody []byte) ([]byte, error) {
 	switch provider {
 	case "anthropic":
 		return transformToAnthropic(openaiBody)
+	case "gemini":
+		return transformToGemini(openaiBody)
 	default:
 		return openaiBody, nil
 	}
@@ -67,7 +71,23 @@ func transformToAnthropic(body []byte) ([]byte, error) {
 func TransformResponseBody(provider string, providerBody []byte) ([]byte, error) {
 	switch provider {
 	case "anthropic":
+		if resp, err := transform.Parse(provider, providerBody); err == nil {
+			if data, err := transform.Marshal(resp); err == nil {
+				return data, nil
+			}
+		}
 		return transformFromAnthropic(providerBody)
+	case "mistral", "mistralai":
+		if resp, err := transform.Parse(provider, providerBody); err == nil {
+			if data, err := transform.Marshal(resp); err == nil {
+				return data, nil
+			}
+		}
+		return providerBody, nil
+	case "gemini":
+		// No FromGemini in internal/transform yet; keep the local
+		// parser until the transform package grows a Gemini reader.
+		return transformFromGemini(providerBody)
 	default:
 		return providerBody, nil
 	}

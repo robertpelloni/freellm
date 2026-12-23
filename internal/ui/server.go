@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"sync"
 	"time"
 
@@ -34,10 +35,27 @@ type UIServer struct {
 	DB           *sql.DB
 	Logger       *engine.EventLogger
 	Proxy        ProxyHandler
+	ConfigPath   string
 }
 
 func NewUIServer(database *sql.DB, logger *engine.EventLogger, proxy ProxyHandler) *UIServer {
-	return &UIServer{DB: database, Logger: logger, Proxy: proxy}
+	return &UIServer{DB: database, Logger: logger, Proxy: proxy, ConfigPath: "freellm-config.yaml"}
+}
+
+// SetConfigPath overrides the YAML file used by /api/config.
+// Empty resets to the CWD-relative default.
+func (s *UIServer) SetConfigPath(path string) {
+	if path == "" {
+		path = "freellm-config.yaml"
+	}
+	s.ConfigPath = path
+}
+
+func (s *UIServer) configPath() string {
+	if s.ConfigPath != "" {
+		return s.ConfigPath
+	}
+	return "freellm-config.yaml"
 }
 
 func (s *UIServer) UpdateModels(models engine.RankedModels) {
@@ -131,6 +149,29 @@ func (s *UIServer) handleLogs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logs := s.Logger.GetLogs()
+	if len(logs) == 0 && s.DB != nil {
+		// In-memory ring is empty (e.g. right after a restart):
+		// fall back to disk-backed persistent logs so dashboard
+		// history does not go blank. Same JSON shape ({timestamp,
+		// message}), newest first; live entries still win whenever
+		// the ring is non-empty.
+		limit := 200
+		if q := r.URL.Query().Get("limit"); q != "" {
+			if n, err := strconv.Atoi(q); err == nil && n > 0 && n <= 1000 {
+				limit = n
+			}
+		}
+		if persisted, err := db.GetPersistentLogs(s.DB, limit); err == nil && len(persisted) > 0 {
+			// DB returns newest-first; reverse to chronological ASC so the
+			// dashboard order matches the live ring after a restart.
+			for i, j := 0, len(persisted)-1; i < j; i, j = i+1, j-1 {
+				persisted[i], persisted[j] = persisted[j], persisted[i]
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(persisted)
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(logs)
 }
@@ -186,17 +227,20 @@ func (s *UIServer) handleMetrics(w http.ResponseWriter, r *http.Request) {
 
 func (s *UIServer) handleConfig(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
-		data, err := os.ReadFile("freellm-config.yaml")
+		data, err := os.ReadFile(s.configPath())
 		if err != nil { http.Error(w, err.Error(), 500); return }
 		w.Header().Set("Content-Type", "text/yaml")
 		w.Write(data)
 	} else if r.Method == "POST" {
 		body, _ := io.ReadAll(r.Body)
-		if err := os.WriteFile("freellm-config.yaml", body, 0644); err != nil {
+		if err := os.WriteFile(s.configPath(), body, 0644); err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
 		w.WriteHeader(200)
+	} else {
+		http.Error(w, "Method not allowed", 405)
+		return
 	}
 }
 

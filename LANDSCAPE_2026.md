@@ -1,5 +1,7 @@
 # FreeLLM — 2026 Free Model Landscape (Reevaluated)
 
+> Standing decision (Robert, 2026-12-13, NIM ONLY): NVIDIA NIM is the sole funded backbone. Every other provider in this file reads as unfunded/disabled BY DECISION, not as a pending blocker — no key audit, no re-probing. Benchmarking/routing scope is the NIM catalog; the multi-provider machinery stays in code and is not a defect.
+
 Generated 2026-11-27 via live `/models` discovery + chat-completion latency probes
 (`landscape_probe.py`) plus vendor model-card research.
 
@@ -97,8 +99,8 @@ nemotron-3-nano-30b:free, glm-4.5-air:free, llama-3.3-70b:free, etc.
 3. **Kimi K3.1-Pro** — largest absolute (2.8T), NIM but high latency.
 4. **Nemotron-3.5-Super-VL-120B** — fast + vision, available.
 5. **Nemotron-3-Nano-Omni-30B** — fastest TTFT, reasoning, available.
-6. Everything else — available only on gated/credit tiers; kept in `KNOWN_MODELS`
-   so they re-enter ranking automatically if a key becomes funded again.
+6. Everything else — unfunded/disabled BY DECISION under the NIM-only standing state; kept in `KNOWN_MODELS`
+   only as inert inventory — they do not re-enter ranking unless Robert reverses the decision; the code staying multi-provider is not a defect.
 
 ## What was rebuilt
 

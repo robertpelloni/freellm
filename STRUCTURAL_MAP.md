@@ -17,7 +17,7 @@
 - `MEMORY.md`: Architectural traits and design decisions.
 - `ROADMAP.md`: Long-term structural milestones.
 - `TODO.md`: Immediate tasks and completed features.
-- `VERSION.md`: Current version (v4.1.0).
+- `VERSION.md`: Current version (v4.6.3).
 - `CHANGELOG.md`: Detailed feature and fix history.
 
 ## Submodules

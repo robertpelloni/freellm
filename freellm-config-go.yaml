@@ -1,3 +1,23 @@
 port: 5000
 router_settings:
   routing_strategy: simple-shuffle
+# Endpoint overrides (optional; all commented = current behavior unchanged).
+# Benchmarker honors this via WatchConfig (cmd/app/main.go:304-332);
+# proxy getProviderURL (internal/proxy/server.go:2061-2070) honors ProviderURLs first.
+# Precedence: completions_url wins when present, else api_base.
+# Standing: NIM-only backbone per Robert 2026-12-13 ruling; others disabled by decision.
+# Example (pinned NIM, matches hardcoded defaults):
+#providers:
+#  nvidia:
+#    api_base: https://integrate.api.nvidia.com/v1
+#    models_url: https://integrate.api.nvidia.com/v1/models
+#    completions_url: https://integrate.api.nvidia.com/v1/chat/completions
+# Redis cache (optional; empty addr = in-memory fallback, never dials).
+# Wired via Gateway.ConfigureRedis (internal/proxy/server.go:223-251) at startup + WatchConfig reload.
+#redis:
+#  addr: ""
+#  password: ""
+#  db: 0
+#  pool_size: 10
+#  min_idle_conns: 0
+#  dial_timeout_sec: 5

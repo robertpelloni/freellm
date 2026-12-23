@@ -2,7 +2,7 @@
 
 ## Prerequisites
 - Windows 10/11
-- Go 1.21+ (for building from source)
+- Go 1.24+ (for building from source; see `go.mod`)
 
 ## Building from Source
 1. Clone the repository and submodules.
@@ -12,17 +12,17 @@
    ```
 3. Build the application:
    ```bash
-   go build -o FreeLLMControlPanel.exe .
+   go build -o FreeLLMControlPanel.exe ./cmd/app
    ```
 
 ## Development
-- Run `go run .` to start the tray application in development mode.
+- Run `go run ./cmd/app` to start the tray application in development mode.
 - The app uses `provider_metrics.db` (SQLite) for data persistence.
 
 ## Packaging
 To create a production build with no console window:
 ```bash
-go build -ldflags -H=windowsgui -o FreeLLMControlPanel.exe .
+go build -ldflags -H=windowsgui -o FreeLLMControlPanel.exe ./cmd/app
 ```
 
 ## Startup Integration

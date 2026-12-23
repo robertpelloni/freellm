@@ -1,12 +1,12 @@
 # FreeLLM
 
-A Windows system-tray utility that keeps LLM workflows pointed at the best *free* models: it continuously benchmarks large free models (≥100B parameters) across providers, measures time-to-first-token with streaming requests, and rewrites your proxy routing config so the `free-llm` group (and its `free-llm-fallback` group) always resolve to whatever is currently fastest and alive.
+A Windows system-tray utility that keeps LLM workflows pointed at the best *free* models: it continuously benchmarks large free models (≥100B parameters) across the NVIDIA NIM catalog (sole funded backbone), measures time-to-first-token with streaming requests, and rewrites your proxy routing config so the `free-llm` group (and its `free-llm-fallback` group) always resolve to whatever is currently fastest and alive.
 
-**Providers covered:** GitHub Models, Hugging Face, NVIDIA NIM, OpenRouter, Groq, Together AI, DeepInfra, Cerebras — plus local Ollama and LM Studio.
+**Providers covered:** GitHub Models, Hugging Face, NVIDIA NIM, OpenRouter, Groq, Together AI, DeepInfra, Cerebras — plus local Ollama and LM Studio. Standing state (Robert ruling 2026-12-13, NIM ONLY): NVIDIA NIM is the sole funded backbone; all others are disabled by decision, not pending.
 
 ## Status
 
-**Personal infrastructure tool, sporadically maintained.** Version in tree: 4.6.3 (`VERSION.md`; `CHANGELOG.md` is stale — its last entry is 4.5.0, 2025-05-22). Last commit: 2026-11-05 (a sync merge). Last substantive code fix: 2026-07-07 (cross-platform build / tool-call transform fix). Windows-first; actively used by its author, not packaged for general distribution.
+**Personal infrastructure tool, sporadically maintained.** Version in tree: 4.6.3 (`VERSION.md`; `CHANGELOG.md` has a grouped 4.5.0 → 4.6.3 entry dated 2026-12-13). Last commit: 2026-11-05 (a sync merge). Last substantive code fix: 2026-07-07 (cross-platform build / tool-call transform fix). Windows-first; actively used by its author, not packaged for general distribution.
 
 ## What's in the tree
 

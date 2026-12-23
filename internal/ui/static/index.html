@@ -12,12 +12,14 @@
     <div style="margin-top: 20px;">
         <button class="tab-btn active" onclick="showTab('rankings-tab')">Rankings</button>
         <button class="tab-btn" onclick="showTab('metrics-tab')">Metrics</button>
+        <button class="tab-btn" onclick="showTab('providers-tab')">Providers</button>
         <button class="tab-btn" onclick="showTab('logs-tab')">Logs</button>
         <button class="tab-btn" onclick="showTab('savings-tab')">Savings</button>
         <button class="tab-btn" onclick="showTab('query-tab')">Quick Query</button>
         <button class="tab-btn" onclick="showTab('comparison-tab')">Comparison</button>
         <button class="tab-btn" onclick="showTab('config-tab')">Configuration</button>
         <button class="tab-btn" onclick="showTab('maintenance-tab')">Maintenance</button>
+        <button class="tab-btn" onclick="showTab('system-tab')">System</button>
     </div>
 
     <div id="rankings-tab" class="tab-content active">
@@ -136,6 +138,21 @@
 
             <p style="margin-top: 20px;">Clear model blacklist:</p>
             <button class="action" onclick="doAction('/api/maintenance/clear-blacklist')">Clear Blacklist</button>
+        </div>
+    </div>
+
+    <div id="system-tab" class="tab-content">
+        <h2>System &amp; Agent Routes</h2>
+        <div style="background: #333; padding: 20px; border-radius: 8px;">
+            <p>Gateway lives on <code>http://localhost:4000</code>. These links open the real endpoints in a new tab:</p>
+            <p>Active sessions: <span id="sys-sessions">checking…</span><br>
+            <a href="http://localhost:4000/api/sessions" target="_blank" rel="noopener">Open /api/sessions</a></p>
+            <p>Agent card: <span id="sys-card">checking…</span><br>
+            <a href="http://localhost:4000/.well-known/agent-card" target="_blank" rel="noopener">Open /.well-known/agent-card</a></p>
+            <p>Agent list: <span id="sys-agents">checking…</span><br>
+            <a href="http://localhost:4000/a2a/agents" target="_blank" rel="noopener">Open /a2a/agents</a></p>
+            <p>A2A JSON-RPC is POST-only at <code>http://localhost:4000/a2a</code> (opening it with GET returns 405 by design).</p>
+            <p>Docs: <a href="https://docs.freellm.ai/" target="_blank" rel="noopener">https://docs.freellm.ai/</a> <span style="color:#aaa;">(liveness unverified — external fetch approval-blocked this session)</span></p>
         </div>
     </div>
 

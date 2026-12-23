@@ -15,6 +15,18 @@ type Config struct {
 	ProxySettings   map[string]interface{}    `yaml:"proxy_settings"`
 	Port            int                       `yaml:"port"`
 	Providers       map[string]ProviderCfg    `yaml:"providers"`
+	Redis           RedisCfg                  `yaml:"redis"`
+}
+
+// RedisCfg holds optional Redis cache settings. When Addr is empty the
+// gateway keeps its in-memory cache fallback and never dials Redis.
+type RedisCfg struct {
+	Addr         string `yaml:"addr"`
+	Password     string `yaml:"password"`
+	DB           int    `yaml:"db"`
+	PoolSize     int    `yaml:"pool_size"`
+	MinIdleConns int    `yaml:"min_idle_conns"`
+	DialTimeout  int    `yaml:"dial_timeout_sec"`
 }
 
 type ProviderCfg struct {

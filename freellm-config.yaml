@@ -1482,3 +1482,14 @@ freellm_settings:
     claude-haiku-4: free-llm
 port: 4000
 providers:
+  # Endpoint overrides (optional; all commented = current behavior unchanged).
+  # Benchmarker honors this via WatchConfig (cmd/app/main.go:304-332); proxy
+  # getProviderURL (internal/proxy/server.go:2061-2070) honors ProviderURLs first.
+  # Precedence: proxy must honor completions_url ONLY (api_base is a prefix).
+  # Standing: NIM-only backbone per Robert 2026-12-13 ruling; others disabled
+  # by decision, no keys provisioned.
+  # Example (pinned NIM, matches hardcoded defaults):
+  # nvidia:
+  #   api_base: https://integrate.api.nvidia.com/v1
+  #   models_url: https://integrate.api.nvidia.com/v1/models
+  #   completions_url: https://integrate.api.nvidia.com/v1/chat/completions

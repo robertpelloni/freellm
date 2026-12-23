@@ -44,8 +44,11 @@ async function compareModels() {
 function showTab(id) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    event.target.classList.add('active');
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    panel.classList.add('active');
+    const btn = document.querySelector('.tab-btn[onclick*="' + id + '"]');
+    if (btn) btn.classList.add('active');
 }
 
 async function doAction(url) {
@@ -154,7 +157,10 @@ async function toggleProvider(name, enabled) {
 async function refresh() {
     try {
         const presp = await fetch('/api/providers/health');
-        const pdata = await presp.json();
+        let pdata = await presp.json();
+        if (pdata && !Array.isArray(pdata)) {
+            pdata = Object.keys(pdata).map(name => Object.assign({ name }, pdata[name]));
+        }
         const ptbody = document.querySelector('#providers tbody');
         ptbody.innerHTML = '';
         if (pdata && pdata.length > 0) {
@@ -280,8 +286,32 @@ async function refresh() {
     }
 }
 
+async function refreshSystem() {
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
+    try {
+        const r = await fetch('http://localhost:4000/api/sessions');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        set('sys-sessions', (d.active_sessions !== undefined ? d.active_sessions : JSON.stringify(d)) + ' active');
+    } catch (e) { set('sys-sessions', 'unavailable (open link)'); }
+    try {
+        const r = await fetch('http://localhost:4000/.well-known/agent-card');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        set('sys-card', d.name || d.title || 'reachable');
+    } catch (e) { set('sys-card', 'unavailable (open link)'); }
+    try {
+        const r = await fetch('http://localhost:4000/a2a/agents');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        set('sys-agents', (Array.isArray(d) ? d.length : 1) + ' listed');
+    } catch (e) { set('sys-agents', 'unavailable (open link)'); }
+}
+
 setInterval(refresh, 5000);
 refresh();
+refreshSystem();
+setInterval(refreshSystem, 15000);
 loadConfig();
 
 const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';

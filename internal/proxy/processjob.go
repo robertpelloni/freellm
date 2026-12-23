@@ -165,6 +165,12 @@ func (g *Gateway) processJob(job *RequestJob) {
 					Timeout:   timeout,
 					Transport: transport,
 				}
+				// Honor an injected Transport (e.g. tests) while keeping the
+				// tuned timeouts above. Production leaves Transport nil, so
+				// this changes nothing outside tests.
+				if g != nil && g.Client != nil && g.Client.Transport != nil {
+					mc.Transport = g.Client.Transport
+				}
 
 				resp := g.forwardRequestInternal(mc, job.Request, m, s, false, alternatives)
 				

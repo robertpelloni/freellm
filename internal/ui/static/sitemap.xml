@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>http://localhost:8080/</loc></url>
+  <url><loc>http://localhost:8080/#rankings-tab</loc></url>
+  <url><loc>http://localhost:8080/#metrics-tab</loc></url>
+  <url><loc>http://localhost:8080/#providers-tab</loc></url>
+  <url><loc>http://localhost:8080/#logs-tab</loc></url>
+  <url><loc>http://localhost:8080/#savings-tab</loc></url>
+  <url><loc>http://localhost:8080/#query-tab</loc></url>
+  <url><loc>http://localhost:8080/#comparison-tab</loc></url>
+  <url><loc>http://localhost:8080/#config-tab</loc></url>
+  <url><loc>http://localhost:8080/#maintenance-tab</loc></url>
+  <url><loc>http://localhost:8080/#system-tab</loc></url>
+  <url><loc>http://localhost:8080/static/js/app.js</loc></url>
+  <url><loc>http://localhost:8080/static/css/style.css</loc></url>
+</urlset>

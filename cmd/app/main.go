@@ -300,6 +300,7 @@ func onReady() {
 		cfg = &config.Config{Port: 4000}
 	}
 
+	var gateway *proxy.Gateway
 	config.WatchConfig(cfgPath, func(newCfg *config.Config) {
 		log.Println("Applying new configuration...")
 		cfg = newCfg
@@ -315,6 +316,18 @@ func onReady() {
 					benchmarker.BaseURLs[p+"_completions"] = pcfg.Completions
 				}
 			}
+			if gateway != nil {
+				for p, pcfg := range newCfg.Providers {
+					if pcfg.Completions != "" {
+						gateway.SetProviderURL(p, pcfg.Completions)
+					} else if pcfg.BaseURL != "" {
+						gateway.SetProviderURL(p, pcfg.BaseURL)
+					}
+				}
+			}
+		}
+		if gateway != nil {
+			gateway.ConfigureRedis(newCfg.Redis.Addr, newCfg.Redis.Password, newCfg.Redis.DB, newCfg.Redis.PoolSize, newCfg.Redis.MinIdleConns, newCfg.Redis.DialTimeout)
 		}
 	})
 
@@ -328,7 +341,15 @@ func onReady() {
 		}
 	}
 
-	gateway := proxy.NewGateway(50, database, 4000)
+	gateway = proxy.NewGateway(50, database, 4000)
+	for p, pcfg := range cfg.Providers {
+		if pcfg.Completions != "" {
+			gateway.SetProviderURL(p, pcfg.Completions)
+		} else if pcfg.BaseURL != "" {
+			gateway.SetProviderURL(p, pcfg.BaseURL)
+		}
+	}
+	gateway.ConfigureRedis(cfg.Redis.Addr, cfg.Redis.Password, cfg.Redis.DB, cfg.Redis.PoolSize, cfg.Redis.MinIdleConns, cfg.Redis.DialTimeout)
 	gateway.RestoreQueue()
 
 	// Initialize A2A protocol server for agent-to-agent communication
@@ -928,14 +949,14 @@ func onReady() {
 
 			// --- Primary Actions ---
 			case "open_interface":
-				open.Run(fmt.Sprintf("http://localhost:%d", proxyPort))
+				open.Run("http://localhost:8080#query-tab")
 
 			case "open_settings":
 				open.Run("http://localhost:8080#config-tab")
 
 			// --- UI Windows ---
 			case "open_quick_query":
-				open.Run(fmt.Sprintf("http://localhost:%d", proxyPort))
+				open.Run("http://localhost:8080#query-tab")
 
 			case "open_comparison":
 				open.Run("http://localhost:8080#comparison-tab")
@@ -950,16 +971,16 @@ func onReady() {
 				open.Run("http://localhost:8080#savings-tab")
 
 			case "open_monitoring":
-				open.Run("http://localhost:8080#monitoring-tab")
+				open.Run("http://localhost:8080#metrics-tab")
 
 			case "open_protocol":
-				open.Run("http://localhost:8080#protocol-tab")
+				open.Run("http://localhost:8080#logs-tab")
 
 			case "open_execution":
-				open.Run("http://localhost:8080#execution-tab")
+				open.Run("http://localhost:8080#metrics-tab")
 
 			case "open_status":
-				open.Run("http://localhost:8080#status-tab")
+				open.Run("http://localhost:8080#providers-tab")
 
 			// --- Auto-Pilot & Refresh ---
 			case "toggle_autopilot":
@@ -1041,7 +1062,7 @@ func onReady() {
 				open.Run("http://localhost:8080#logs-tab")
 
 			case "control_view_engine_logs":
-				open.Run("http://localhost:8080#engine-logs-tab")
+				open.Run("http://localhost:8080#logs-tab")
 
 			case "control_view_config":
 				open.Run("http://localhost:8080#config-tab")
@@ -1133,6 +1154,10 @@ func onReady() {
 
 			// --- Quit ---
 			case "quit":
+				if gateway != nil {
+					log.Printf("Quit requested: draining %d queued + %d priority jobs", len(gateway.Queue), len(gateway.HighPriQueue))
+					gateway.Drain(5 * time.Second)
+				}
 				systray.Quit()
 				return
 			}

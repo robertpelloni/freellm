@@ -40,6 +40,8 @@ type Gateway struct {
 	providerSems     map[string]chan struct{} // per-provider concurrency semaphores
 	upstreamSem      chan struct{}             // global upstream request limiter
 	Redis *redis.Client
+	ProviderURLs map[string]string // optional config overrides for completions endpoints
+	providerMu sync.RWMutex
 	Client *http.Client
 	preflightCache map[string]preflightEntry
 	preflightCacheMu sync.RWMutex
@@ -179,7 +181,7 @@ func NewGateway(maxActive int, database *sql.DB, port int) *Gateway {
 		Port: port,
 		Queue: make(chan *RequestJob, 100),
 		HighPriQueue: make(chan *RequestJob, 200),
-		MaxActive: 50,
+		MaxActive: maxActive,
 		DB: database,
 		PrimaryCount: 10,
 		Cache: make(map[string][]byte),
@@ -192,9 +194,76 @@ func NewGateway(maxActive int, database *sql.DB, port int) *Gateway {
 		ShuffleEnabled: true,
 		provenModels: make(map[string]bool),
 		Events: make(chan RouterEvent, 512),
+		ProviderURLs: make(map[string]string),
 		}
 	go g.workerLoop()
 	return g
+}
+
+// SetProviderURL records a config-file override for one provider's
+// completions endpoint. Empty url deletes the override.
+func (g *Gateway) SetProviderURL(provider, url string) {
+	if g == nil {
+		return
+	}
+	g.providerMu.Lock()
+	defer g.providerMu.Unlock()
+	if g.ProviderURLs == nil {
+		g.ProviderURLs = make(map[string]string)
+	}
+	if url == "" {
+		delete(g.ProviderURLs, provider)
+		return
+	}
+	g.ProviderURLs[provider] = url
+}
+
+// ConfigureRedis builds (or rebuilds) the Redis cache client. Empty addr
+// closes any existing client and keeps the in-memory fallback.
+func (g *Gateway) ConfigureRedis(addr, password string, db, poolSize, minIdle, dialTimeoutSec int) {
+	if g == nil {
+		return
+	}
+	if g.Redis != nil {
+		_ = g.Redis.Close()
+		g.Redis = nil
+	}
+	if addr == "" {
+		return
+	}
+	if dialTimeoutSec <= 0 {
+		dialTimeoutSec = 5
+	}
+	if poolSize <= 0 {
+		poolSize = 10
+	}
+	if minIdle < 0 {
+		minIdle = 0
+	}
+	g.Redis = redis.NewClient(&redis.Options{
+		Addr:         addr,
+		Password:     password,
+		DB:           db,
+		PoolSize:     poolSize,
+		MinIdleConns: minIdle,
+		DialTimeout:  time.Duration(dialTimeoutSec) * time.Second,
+	})
+}
+
+// Drain waits for queued requests to clear, up to timeout, without closing
+// the queues so a Quit can report rather than drop silently.
+func (g *Gateway) Drain(timeout time.Duration) {
+	if g == nil {
+		return
+	}
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if len(g.Queue) == 0 && len(g.HighPriQueue) == 0 {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	log.Printf("Gateway drain timed out with %d queued + %d priority jobs left", len(g.Queue), len(g.HighPriQueue))
 }
 
 func (g *Gateway) IsProven(modelID, provider string) bool {
@@ -359,13 +428,26 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	job := &RequestJob{Request: r, Response: make(chan *ProxyResponse, 1), Ctx: ctx, DBID: dbID, IsStream: isStream}
-	// Process job with concurrency control: up to MaxActive (50) concurrent
-	// requests. Additional requests wait for a slot via the semaphore.
-	g.activeSem <- struct{}{} // acquire slot
-	go func() {
-		defer func() { <-g.activeSem }() // release slot
-		g.processJob(job)
-	}()
+	// Process job with concurrency control: up to MaxActive concurrent
+	// requests. When no slot is free, overflow to the bounded queue drained
+	// by workerLoop instead of hanging; block only when the queue is full.
+	select {
+	case g.activeSem <- struct{}{}: // acquire slot
+		go func() {
+			defer func() { <-g.activeSem }() // release slot
+			g.processJob(job)
+		}()
+	default:
+		select {
+		case g.Queue <- job:
+		default:
+			g.activeSem <- struct{}{} // acquire slot
+			go func() {
+				defer func() { <-g.activeSem }() // release slot
+				g.processJob(job)
+			}()
+		}
+	}
 
 		wroteHeader := false
 	// For streaming requests, send SSE headers IMMEDIATELY so the client
@@ -1990,6 +2072,15 @@ func (g *Gateway) recordProviderAuthFail(provider string) {
 
 // Complete provider URL mapping
 func (g *Gateway) getProviderURL(modelID, provider string) string {
+	// Config-file overrides win over the hardcoded switch below.
+	if g != nil {
+		g.providerMu.RLock()
+		if url, ok := g.ProviderURLs[provider]; ok && url != "" {
+			g.providerMu.RUnlock()
+			return url
+		}
+		g.providerMu.RUnlock()
+	}
 	// Check for model-specific overrides (e.g. mapping deepseek models to siliconflow)
 	if provider == "deepseek" && os.Getenv("DEEPSEEK_API_KEY") == "" {
 		if os.Getenv("SILICONFLOW_API_KEY") != "" {
